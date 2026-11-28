@@ -1,10 +1,7 @@
-
 package com.example.lumia.services;
 
 import android.content.Context;
 import android.content.Intent;
-import android.os.Handler;
-import android.os.Looper;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.util.Log;
@@ -22,10 +19,12 @@ public class SpeechService implements TextToSpeech.OnInitListener {
 
     private static SpeechService instance;
 
+    private int clientCount = 0;
+
     private final Context appContext;
-    private final Handler main = new Handler(Looper.getMainLooper());
 
     private TextToSpeech tts;
+    private float speechRate = 1.0f;
     private boolean ready = false;
 
     private String lastText = "";
@@ -37,34 +36,44 @@ public class SpeechService implements TextToSpeech.OnInitListener {
 
     private long lastAlertTime = 0;
 
-    // Singleton
+    // Mỗi nơi lấy dịch vụ phải gọi close() khi giải phóng.
     public static synchronized SpeechService getInstance(Context context) {
         if (instance == null) {
             instance = new SpeechService(context.getApplicationContext());
         }
+
+        instance.clientCount++;
         return instance;
     }
 
-    // Khởi tạo TTS
-    public SpeechService(Context context) {
+    private SpeechService(Context context) {
         appContext = context.getApplicationContext();
+
+        int progress = appContext
+                .getSharedPreferences(
+                        "lumia_settings",
+                        Context.MODE_PRIVATE
+                )
+                .getInt("reading_speed", 50);
+
+        speechRate = 0.5f + progress / 100f;
 
         tts = new TextToSpeech(appContext, this);
     }
 
     @Override
     public void onInit(int status) {
-
         if (status != TextToSpeech.SUCCESS || tts == null) {
             Log.e(TAG, "Khởi tạo TTS thất bại");
             return;
         }
 
-        int result = tts.setLanguage(new Locale("vi", "VN"));
+        int result = tts.setLanguage(
+                Locale.forLanguageTag("vi-VN")
+        );
 
         if (result == TextToSpeech.LANG_MISSING_DATA
                 || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-
             Log.e(TAG, "Thiếu dữ liệu giọng tiếng Việt");
 
             Intent intent = new Intent(
@@ -72,13 +81,18 @@ public class SpeechService implements TextToSpeech.OnInitListener {
             );
 
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            appContext.startActivity(intent);
+
+            try {
+                appContext.startActivity(intent);
+            } catch (android.content.ActivityNotFoundException e) {
+                Log.e(TAG, "Không tìm thấy màn hình cài giọng đọc", e);
+            }
+
             return;
         }
 
         tts.setOnUtteranceProgressListener(
                 new UtteranceProgressListener() {
-
                     @Override
                     public void onStart(String id) {
                         speakingNow = true;
@@ -98,9 +112,10 @@ public class SpeechService implements TextToSpeech.OnInitListener {
                 }
         );
 
+        tts.setSpeechRate(speechRate);
         ready = true;
 
-        // Đọc nội dung đã yêu cầu trước khi TTS sẵn sàng
+        // Phát câu đã yêu cầu trong lúc TTS khởi tạo.
         if (pendingText != null) {
             String text = pendingText;
             int priority = pendingPriority;
@@ -112,38 +127,34 @@ public class SpeechService implements TextToSpeech.OnInitListener {
         }
     }
 
-    // Đọc văn bản thông thường
     public boolean speak(String text) {
-
         return speak(text, PRIORITY_NORMAL);
     }
 
-    // Đọc văn bản có mức độ ưu tiên
     public synchronized boolean speak(String text, int priority) {
-
         if (text == null || text.trim().isEmpty()) {
             return false;
         }
 
-        lastText = text;
+        if (tts == null) {
+            return false;
+        }
 
-        // TTS chưa khởi tạo xong
-        if (!ready || tts == null) {
+        if (!ready) {
             pendingText = text;
             pendingPriority = priority;
             return true;
         }
 
-        // Không cắt ngang cảnh báo để đọc thông tin thường
+        // Giữ cảnh báo đang phát khi có thông tin thường.
         if (speakingNow
                 && currentPriority == PRIORITY_ALERT
                 && priority < PRIORITY_ALERT) {
             return false;
         }
 
-        // Chống lặp cảnh báo liên tục
+        // Hạn chế cảnh báo liên tục.
         if (priority == PRIORITY_ALERT) {
-
             long now = System.currentTimeMillis();
 
             if (now - lastAlertTime < ALERT_COOLDOWN_MS) {
@@ -153,7 +164,6 @@ public class SpeechService implements TextToSpeech.OnInitListener {
             lastAlertTime = now;
         }
 
-        // Không đọc lại cùng nội dung cùng mức ưu tiên
         if (speakingNow
                 && text.equals(lastText)
                 && priority == currentPriority) {
@@ -163,13 +173,11 @@ public class SpeechService implements TextToSpeech.OnInitListener {
         currentPriority = priority;
         speakingNow = true;
 
-        lastText = text;
-
         int result = tts.speak(
                 text,
                 TextToSpeech.QUEUE_FLUSH,
                 null,
-                "lumia-" + System.currentTimeMillis()
+                "lumia-" + System.nanoTime()
         );
 
         if (result != TextToSpeech.SUCCESS) {
@@ -178,12 +186,11 @@ public class SpeechService implements TextToSpeech.OnInitListener {
             return false;
         }
 
+        lastText = text;
         return true;
     }
 
-    // Đọc lại nội dung gần nhất
     public boolean repeatLast() {
-
         if (lastText == null || lastText.trim().isEmpty()) {
             return false;
         }
@@ -195,42 +202,56 @@ public class SpeechService implements TextToSpeech.OnInitListener {
         return speak(text, PRIORITY_NORMAL);
     }
 
-    // Kiểm tra đang đọc hay không
     public boolean isSpeaking() {
         return speakingNow;
     }
 
-    // Điều chỉnh tốc độ đọc
+    // Giữ tốc độ cả khi TTS đang khởi tạo.
     public void setRate(float rate) {
+        speechRate = rate;
 
         if (tts != null && ready) {
-            tts.setSpeechRate(rate);
+            tts.setSpeechRate(speechRate);
         }
     }
 
-    // Dừng đọc
-    public void stop() {
-
-        if (tts != null) {
-            tts.stop();
-        }
-
-        speakingNow = false;
-        currentPriority = PRIORITY_NORMAL;
-    }
-
-    // Giải phóng tài nguyên
-    public void close() {
-
-        ready = false;
+    public synchronized void stop() {
         pendingText = null;
-        speakingNow = false;
-        currentPriority = PRIORITY_NORMAL;
+        pendingPriority = PRIORITY_NORMAL;
 
         if (tts != null) {
             tts.stop();
-            tts.shutdown();
-            tts = null;
+        }
+
+        speakingNow = false;
+        currentPriority = PRIORITY_NORMAL;
+    }
+
+    public void close() {
+        synchronized (SpeechService.class) {
+            if (this == instance) {
+                if (clientCount > 0) {
+                    clientCount--;
+                }
+
+                if (clientCount > 0) {
+                    return;
+                }
+
+                instance = null;
+            }
+
+            ready = false;
+            pendingText = null;
+            pendingPriority = PRIORITY_NORMAL;
+            speakingNow = false;
+            currentPriority = PRIORITY_NORMAL;
+
+            if (tts != null) {
+                tts.stop();
+                tts.shutdown();
+                tts = null;
+            }
         }
     }
 }

@@ -61,7 +61,7 @@ public class MainActivity extends AppCompatActivity {
         );
 
         // Khởi tạo dịch vụ giọng nói
-        speech = new SpeechService(this);
+        speech = SpeechService.getInstance(this);
 
         voice = new VoiceCommandService(
                 this,
@@ -87,8 +87,15 @@ public class MainActivity extends AppCompatActivity {
                 )
         );
 
-        // Nút Đọc văn bản
-        showPendingMessage(R.id.btnOcr);
+        // Mở màn camera có chức năng nhận diện văn bản
+        findViewById(R.id.btnOcr).setOnClickListener(view ->
+                startActivity(
+                        new Intent(
+                                this,
+                                com.example.lumia.activities.SeeActivity.class
+                        )
+                )
+        );
 
         // Nút Phát hiện vật cản
         findViewById(R.id.btnAlert).setOnClickListener(view ->
@@ -104,8 +111,12 @@ public class MainActivity extends AppCompatActivity {
                 )
         );
 
-        // Nút Báo cáo vật cản
-        showPendingMessage(R.id.btnReport);
+        // Mở màn hình tạo và xem báo cáo vật cản
+        findViewById(R.id.btnReport).setOnClickListener(view ->
+                startActivity(
+                        new Intent(this, CommunityActivity.class)
+                )
+        );
 
         // Nút Cộng đồng
         findViewById(R.id.btnCommunity).setOnClickListener(view ->

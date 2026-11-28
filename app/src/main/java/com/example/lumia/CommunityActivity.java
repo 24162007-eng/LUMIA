@@ -51,10 +51,6 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Activity handling obstacle report creation, viewing, real GPS integration,
- * image attachments, and status updates in COMMUNITY module.
- */
 public class CommunityActivity extends AppCompatActivity {
 
     private Spinner spinnerObstacleType;
@@ -76,11 +72,17 @@ public class CommunityActivity extends AppCompatActivity {
 
     private List<ObstacleReport> masterReportsList = new ArrayList<>();
     private String selectedImageBase64 = null;
-    private double currentLatitude = 10.8505; // Default HCMUTE mock
+
+    // Tọa độ mẫu dùng cho bộ lọc trước khi lấy GPS.
+    private double currentLatitude = 10.8505;
     private double currentLongitude = 106.7720;
 
     private long currentTimestamp;
-    private final SimpleDateFormat dateFormat = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault());
+
+    private final SimpleDateFormat dateFormat = new SimpleDateFormat(
+            "dd/MM/yyyy HH:mm:ss",
+            Locale.getDefault()
+    );
 
     private ActivityResultLauncher<Void> cameraLauncher;
     private ActivityResultLauncher<String> galleryLauncher;
@@ -96,7 +98,7 @@ public class CommunityActivity extends AppCompatActivity {
         setupRecyclerView();
         setupListeners();
         updateTimestamp();
-        loadReportsList();
+        authenticateAndLoadReports();
     }
 
     private void setupActivityLaunchers() {
@@ -119,14 +121,24 @@ public class CommunityActivity extends AppCompatActivity {
                     public void onActivityResult(Uri uri) {
                         if (uri != null) {
                             try {
-                                InputStream is = getContentResolver().openInputStream(uri);
+                                InputStream is = getContentResolver()
+                                        .openInputStream(uri);
+
                                 Bitmap bitmap = BitmapFactory.decodeStream(is);
-                                if (is != null) is.close();
+
+                                if (is != null) {
+                                    is.close();
+                                }
+
                                 if (bitmap != null) {
                                     processAndSetImage(bitmap);
                                 }
                             } catch (Exception e) {
-                                Toast.makeText(CommunityActivity.this, e.getMessage(), Toast.LENGTH_SHORT).show();
+                                Toast.makeText(
+                                        CommunityActivity.this,
+                                        e.getMessage(),
+                                        Toast.LENGTH_SHORT
+                                ).show();
                             }
                         }
                     }
@@ -137,13 +149,26 @@ public class CommunityActivity extends AppCompatActivity {
                 new ActivityResultContracts.RequestMultiplePermissions(),
                 new ActivityResultCallback<java.util.Map<String, Boolean>>() {
                     @Override
-                    public void onActivityResult(java.util.Map<String, Boolean> result) {
-                        Boolean fineGranted = result.get(Manifest.permission.ACCESS_FINE_LOCATION);
-                        Boolean coarseGranted = result.get(Manifest.permission.ACCESS_COARSE_LOCATION);
-                        if ((fineGranted != null && fineGranted) || (coarseGranted != null && coarseGranted)) {
+                    public void onActivityResult(
+                            java.util.Map<String, Boolean> result
+                    ) {
+                        Boolean fineGranted = result.get(
+                                Manifest.permission.ACCESS_FINE_LOCATION
+                        );
+
+                        Boolean coarseGranted = result.get(
+                                Manifest.permission.ACCESS_COARSE_LOCATION
+                        );
+
+                        if ((fineGranted != null && fineGranted)
+                                || (coarseGranted != null && coarseGranted)) {
                             fetchRealGpsLocation();
                         } else {
-                            Toast.makeText(CommunityActivity.this, getString(R.string.gps_permission_denied), Toast.LENGTH_LONG).show();
+                            Toast.makeText(
+                                    CommunityActivity.this,
+                                    getString(R.string.gps_permission_denied),
+                                    Toast.LENGTH_LONG
+                            ).show();
                         }
                     }
                 }
@@ -170,12 +195,17 @@ public class CommunityActivity extends AppCompatActivity {
 
     private void setupRecyclerView() {
         rvReports.setLayoutManager(new LinearLayoutManager(this));
-        reportAdapter = new ReportAdapter(new ArrayList<>(), new ReportAdapter.OnReportClickListener() {
-            @Override
-            public void onReportClick(ObstacleReport report) {
-                showReportDetailDialog(report);
-            }
-        });
+
+        reportAdapter = new ReportAdapter(
+                new ArrayList<>(),
+                new ReportAdapter.OnReportClickListener() {
+                    @Override
+                    public void onReportClick(ObstacleReport report) {
+                        showReportDetailDialog(report);
+                    }
+                }
+        );
+
         rvReports.setAdapter(reportAdapter);
     }
 
@@ -208,20 +238,87 @@ public class CommunityActivity extends AppCompatActivity {
             }
         });
 
-        spinnerFilterStatus.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+        spinnerFilterStatus.setOnItemSelectedListener(
+                new AdapterView.OnItemSelectedListener() {
+                    @Override
+                    public void onItemSelected(
+                            AdapterView<?> parent,
+                            View view,
+                            int position,
+                            long id
+                    ) {
+                        applyReportFilter(position);
+                    }
+
+                    @Override
+                    public void onNothingSelected(AdapterView<?> parent) {
+                    }
+                }
+        );
+    }
+
+    private void authenticateAndLoadReports() {
+        btnSubmitReport.setEnabled(false);
+        pbLoadingReports.setVisibility(View.VISIBLE);
+        tvEmptyReports.setVisibility(View.GONE);
+
+        UserRepository users = UserRepository.getInstance();
+
+        if (users.getCurrentUser() != null) {
+            btnSubmitReport.setEnabled(true);
+            loadReportsList();
+            return;
+        }
+
+        users.signInAnonymously(new UserRepository.AuthCallback() {
             @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                applyReportFilter(position);
+            public void onSuccess(FirebaseUser user) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+
+                if (user == null) {
+                    onFailure(new IllegalStateException(
+                            "Firebase không trả về người dùng"
+                    ));
+                    return;
+                }
+
+                btnSubmitReport.setEnabled(true);
+                loadReportsList();
             }
 
             @Override
-            public void onNothingSelected(AdapterView<?> parent) {
+            public void onFailure(Exception e) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+
+                pbLoadingReports.setVisibility(View.GONE);
+                btnSubmitReport.setEnabled(false);
+
+                new AlertDialog.Builder(CommunityActivity.this)
+                        .setMessage(R.string.community_auth_failed)
+                        .setPositiveButton(
+                                R.string.see_retry,
+                                (dialog, which) ->
+                                        authenticateAndLoadReports()
+                        )
+                        .setNegativeButton(
+                                R.string.btn_close,
+                                (dialog, which) -> finish()
+                        )
+                        .show();
             }
         });
     }
 
     private void showImageSourceDialog() {
-        String[] options = {getString(R.string.dialog_select_camera), getString(R.string.dialog_select_gallery)};
+        String[] options = {
+                getString(R.string.dialog_select_camera),
+                getString(R.string.dialog_select_gallery)
+        };
+
         new AlertDialog.Builder(this)
                 .setTitle(getString(R.string.dialog_select_image_title))
                 .setItems(options, new DialogInterface.OnClickListener() {
@@ -238,22 +335,41 @@ public class CommunityActivity extends AppCompatActivity {
     }
 
     private void processAndSetImage(Bitmap originalBitmap) {
-        if (originalBitmap == null) return;
+        if (originalBitmap == null) {
+            return;
+        }
 
-        // Resize bitmap to max side 600px
         int width = originalBitmap.getWidth();
         int height = originalBitmap.getHeight();
         int maxSide = Math.max(width, height);
+
         Bitmap resizedBitmap = originalBitmap;
+
         if (maxSide > 600) {
             float scale = 600f / maxSide;
-            resizedBitmap = Bitmap.createScaledBitmap(originalBitmap, Math.round(width * scale), Math.round(height * scale), true);
+
+            resizedBitmap = Bitmap.createScaledBitmap(
+                    originalBitmap,
+                    Math.round(width * scale),
+                    Math.round(height * scale),
+                    true
+            );
         }
 
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        resizedBitmap.compress(Bitmap.CompressFormat.JPEG, 70, baos);
+
+        resizedBitmap.compress(
+                Bitmap.CompressFormat.JPEG,
+                70,
+                baos
+        );
+
         byte[] imageBytes = baos.toByteArray();
-        selectedImageBase64 = Base64.encodeToString(imageBytes, Base64.DEFAULT);
+
+        selectedImageBase64 = Base64.encodeToString(
+                imageBytes,
+                Base64.DEFAULT
+        );
 
         ivReportPreview.setImageBitmap(resizedBitmap);
         ivReportPreview.setVisibility(View.VISIBLE);
@@ -268,8 +384,15 @@ public class CommunityActivity extends AppCompatActivity {
     }
 
     private void requestGpsLocation() {
-        boolean fine = ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
-        boolean coarse = ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        boolean fine = ActivityCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED;
+
+        boolean coarse = ActivityCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED;
 
         if (!fine && !coarse) {
             locationPermissionLauncher.launch(new String[]{
@@ -283,83 +406,184 @@ public class CommunityActivity extends AppCompatActivity {
 
     private void fetchRealGpsLocation() {
         try {
-            LocationManager locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+            LocationManager locationManager =
+                    (LocationManager) getSystemService(
+                            Context.LOCATION_SERVICE
+                    );
+
             if (locationManager == null) {
-                Toast.makeText(this, getString(R.string.gps_error), Toast.LENGTH_SHORT).show();
+                Toast.makeText(
+                        this,
+                        getString(R.string.gps_error),
+                        Toast.LENGTH_SHORT
+                ).show();
                 return;
             }
 
-            boolean isGpsEnabled = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER);
-            boolean isNetworkEnabled = locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
+            boolean isGpsEnabled = locationManager.isProviderEnabled(
+                    LocationManager.GPS_PROVIDER
+            );
+
+            boolean isNetworkEnabled = locationManager.isProviderEnabled(
+                    LocationManager.NETWORK_PROVIDER
+            );
 
             Location bestLocation = null;
 
-            if (isGpsEnabled && ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-                bestLocation = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+            if (isGpsEnabled
+                    && ActivityCompat.checkSelfPermission(
+                    this,
+                    Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED) {
+                bestLocation = locationManager.getLastKnownLocation(
+                        LocationManager.GPS_PROVIDER
+                );
             }
 
-            if (bestLocation == null && isNetworkEnabled && ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-                bestLocation = locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
+            if (bestLocation == null
+                    && isNetworkEnabled
+                    && ActivityCompat.checkSelfPermission(
+                    this,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED) {
+                bestLocation = locationManager.getLastKnownLocation(
+                        LocationManager.NETWORK_PROVIDER
+                );
             }
 
             if (bestLocation != null) {
                 currentLatitude = bestLocation.getLatitude();
                 currentLongitude = bestLocation.getLongitude();
-                edtLatitude.setText(String.format(Locale.US, "%.6f", currentLatitude));
-                edtLongitude.setText(String.format(Locale.US, "%.6f", currentLongitude));
+
+                edtLatitude.setText(
+                        String.format(Locale.US, "%.6f", currentLatitude)
+                );
+
+                edtLongitude.setText(
+                        String.format(Locale.US, "%.6f", currentLongitude)
+                );
+
                 updateTimestamp();
-                Toast.makeText(this, getString(R.string.gps_success), Toast.LENGTH_SHORT).show();
+
+                Toast.makeText(
+                        this,
+                        getString(R.string.gps_success),
+                        Toast.LENGTH_SHORT
+                ).show();
             } else {
-                // Request a single fresh update if last known is null
-                String provider = isGpsEnabled ? LocationManager.GPS_PROVIDER : LocationManager.NETWORK_PROVIDER;
-                locationManager.requestSingleUpdate(provider, new LocationListener() {
-                    @Override
-                    public void onLocationChanged(@NonNull Location location) {
-                        currentLatitude = location.getLatitude();
-                        currentLongitude = location.getLongitude();
-                        edtLatitude.setText(String.format(Locale.US, "%.6f", currentLatitude));
-                        edtLongitude.setText(String.format(Locale.US, "%.6f", currentLongitude));
-                        updateTimestamp();
-                        Toast.makeText(CommunityActivity.this, getString(R.string.gps_success), Toast.LENGTH_SHORT).show();
-                    }
+                String provider = isGpsEnabled
+                        ? LocationManager.GPS_PROVIDER
+                        : LocationManager.NETWORK_PROVIDER;
 
-                    @Override
-                    public void onProviderEnabled(@NonNull String provider) {}
+                locationManager.requestSingleUpdate(
+                        provider,
+                        new LocationListener() {
+                            @Override
+                            public void onLocationChanged(
+                                    @NonNull Location location
+                            ) {
+                                currentLatitude = location.getLatitude();
+                                currentLongitude = location.getLongitude();
 
-                    @Override
-                    public void onProviderDisabled(@NonNull String provider) {}
-                }, null);
+                                edtLatitude.setText(
+                                        String.format(
+                                                Locale.US,
+                                                "%.6f",
+                                                currentLatitude
+                                        )
+                                );
+
+                                edtLongitude.setText(
+                                        String.format(
+                                                Locale.US,
+                                                "%.6f",
+                                                currentLongitude
+                                        )
+                                );
+
+                                updateTimestamp();
+
+                                Toast.makeText(
+                                        CommunityActivity.this,
+                                        getString(R.string.gps_success),
+                                        Toast.LENGTH_SHORT
+                                ).show();
+                            }
+
+                            @Override
+                            public void onProviderEnabled(
+                                    @NonNull String provider
+                            ) {
+                            }
+
+                            @Override
+                            public void onProviderDisabled(
+                                    @NonNull String provider
+                            ) {
+                            }
+                        },
+                        null
+                );
             }
         } catch (Exception e) {
-            Toast.makeText(this, getString(R.string.gps_error), Toast.LENGTH_SHORT).show();
+            Toast.makeText(
+                    this,
+                    getString(R.string.gps_error),
+                    Toast.LENGTH_SHORT
+            ).show();
         }
     }
 
     private void updateTimestamp() {
         currentTimestamp = System.currentTimeMillis();
-        String formattedDate = dateFormat.format(new Date(currentTimestamp));
-        tvTimestamp.setText(getString(R.string.timestamp_label, formattedDate));
+
+        String formattedDate = dateFormat.format(
+                new Date(currentTimestamp)
+        );
+
+        tvTimestamp.setText(
+                getString(R.string.timestamp_label, formattedDate)
+        );
     }
 
     private void loadReportsList() {
         pbLoadingReports.setVisibility(View.VISIBLE);
         tvEmptyReports.setVisibility(View.GONE);
 
-        ReportRepository.getInstance().getAllReports(new ReportRepository.ReportsListCallback() {
-            @Override
-            public void onSuccess(List<ObstacleReport> reports) {
-                pbLoadingReports.setVisibility(View.GONE);
-                masterReportsList = (reports != null) ? reports : new ArrayList<>();
-                applyReportFilter(spinnerFilterStatus.getSelectedItemPosition());
-            }
+        ReportRepository.getInstance().getAllReports(
+                new ReportRepository.ReportsListCallback() {
+                    @Override
+                    public void onSuccess(List<ObstacleReport> reports) {
+                        pbLoadingReports.setVisibility(View.GONE);
 
-            @Override
-            public void onFailure(Exception e) {
-                pbLoadingReports.setVisibility(View.GONE);
-                String errorMsg = e != null ? e.getMessage() : "";
-                Toast.makeText(CommunityActivity.this, getString(R.string.toast_report_failure, errorMsg), Toast.LENGTH_SHORT).show();
-            }
-        });
+                        masterReportsList = reports != null
+                                ? reports
+                                : new ArrayList<>();
+
+                        applyReportFilter(
+                                spinnerFilterStatus.getSelectedItemPosition()
+                        );
+                    }
+
+                    @Override
+                    public void onFailure(Exception e) {
+                        pbLoadingReports.setVisibility(View.GONE);
+
+                        String errorMsg = e != null
+                                ? e.getMessage()
+                                : "";
+
+                        Toast.makeText(
+                                CommunityActivity.this,
+                                getString(
+                                        R.string.toast_report_failure,
+                                        errorMsg
+                                ),
+                                Toast.LENGTH_SHORT
+                        ).show();
+                    }
+                }
+        );
     }
 
     private void applyReportFilter(int filterPosition) {
@@ -371,54 +595,93 @@ public class CommunityActivity extends AppCompatActivity {
 
         List<ObstacleReport> filteredList = new ArrayList<>();
 
-        if (filterPosition == 1) { // Only Active
-            for (ObstacleReport r : masterReportsList) {
-                if ("active".equalsIgnoreCase(r.getStatus())) {
-                    filteredList.add(r);
+        if (filterPosition == 1) {
+            for (ObstacleReport report : masterReportsList) {
+                if ("active".equalsIgnoreCase(report.getStatus())) {
+                    filteredList.add(report);
                 }
             }
-        } else if (filterPosition == 2) { // Only Resolved
-            for (ObstacleReport r : masterReportsList) {
-                if ("resolved".equalsIgnoreCase(r.getStatus())) {
-                    filteredList.add(r);
+        } else if (filterPosition == 2) {
+            for (ObstacleReport report : masterReportsList) {
+                if ("resolved".equalsIgnoreCase(report.getStatus())) {
+                    filteredList.add(report);
                 }
             }
-        } else if (filterPosition == 3) { // Nearby active (< 5km)
+        } else if (filterPosition == 3) {
             double userLat = currentLatitude;
             double userLng = currentLongitude;
+
             try {
                 if (!TextUtils.isEmpty(edtLatitude.getText())) {
-                    userLat = Double.parseDouble(edtLatitude.getText().toString().trim());
+                    userLat = Double.parseDouble(
+                            edtLatitude.getText().toString().trim()
+                    );
                 }
+
                 if (!TextUtils.isEmpty(edtLongitude.getText())) {
-                    userLng = Double.parseDouble(edtLongitude.getText().toString().trim());
+                    userLng = Double.parseDouble(
+                            edtLongitude.getText().toString().trim()
+                    );
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+            }
 
             final double centerLat = userLat;
             final double centerLng = userLng;
 
-            for (ObstacleReport r : masterReportsList) {
-                if ("active".equalsIgnoreCase(r.getStatus())) {
+            for (ObstacleReport report : masterReportsList) {
+                if ("active".equalsIgnoreCase(report.getStatus())) {
                     float[] results = new float[1];
-                    Location.distanceBetween(centerLat, centerLng, r.getLatitude(), r.getLongitude(), results);
-                    if (results[0] <= 5000) { // 5km
-                        filteredList.add(r);
+
+                    Location.distanceBetween(
+                            centerLat,
+                            centerLng,
+                            report.getLatitude(),
+                            report.getLongitude(),
+                            results
+                    );
+
+                    if (results[0] <= 5000) {
+                        filteredList.add(report);
                     }
                 }
             }
 
-            Collections.sort(filteredList, new Comparator<ObstacleReport>() {
-                @Override
-                public int compare(ObstacleReport o1, ObstacleReport o2) {
-                    float[] r1 = new float[1];
-                    float[] r2 = new float[1];
-                    Location.distanceBetween(centerLat, centerLng, o1.getLatitude(), o1.getLongitude(), r1);
-                    Location.distanceBetween(centerLat, centerLng, o2.getLatitude(), o2.getLongitude(), r2);
-                    return Float.compare(r1[0], r2[0]);
-                }
-            });
-        } else { // All
+            Collections.sort(
+                    filteredList,
+                    new Comparator<ObstacleReport>() {
+                        @Override
+                        public int compare(
+                                ObstacleReport first,
+                                ObstacleReport second
+                        ) {
+                            float[] firstDistance = new float[1];
+                            float[] secondDistance = new float[1];
+
+                            Location.distanceBetween(
+                                    centerLat,
+                                    centerLng,
+                                    first.getLatitude(),
+                                    first.getLongitude(),
+                                    firstDistance
+                            );
+
+                            Location.distanceBetween(
+                                    centerLat,
+                                    centerLng,
+                                    second.getLatitude(),
+                                    second.getLongitude(),
+                                    secondDistance
+                            );
+
+                            return Float.compare(
+                                    firstDistance[0],
+                                    secondDistance[0]
+                            );
+                        }
+                    }
+            );
+        } else {
             filteredList.addAll(masterReportsList);
         }
 
@@ -433,12 +696,29 @@ public class CommunityActivity extends AppCompatActivity {
     }
 
     private void submitReport() {
-        String description = edtDescription.getText().toString().trim();
-        String latStr = edtLatitude.getText().toString().trim();
-        String lngStr = edtLongitude.getText().toString().trim();
+        String description = edtDescription
+                .getText()
+                .toString()
+                .trim();
 
-        if (TextUtils.isEmpty(description) || TextUtils.isEmpty(latStr) || TextUtils.isEmpty(lngStr)) {
-            Toast.makeText(this, getString(R.string.toast_empty_fields), Toast.LENGTH_SHORT).show();
+        String latStr = edtLatitude
+                .getText()
+                .toString()
+                .trim();
+
+        String lngStr = edtLongitude
+                .getText()
+                .toString()
+                .trim();
+
+        if (TextUtils.isEmpty(description)
+                || TextUtils.isEmpty(latStr)
+                || TextUtils.isEmpty(lngStr)) {
+            Toast.makeText(
+                    this,
+                    getString(R.string.toast_empty_fields),
+                    Toast.LENGTH_SHORT
+            ).show();
             return;
         }
 
@@ -449,7 +729,11 @@ public class CommunityActivity extends AppCompatActivity {
             latitude = Double.parseDouble(latStr);
             longitude = Double.parseDouble(lngStr);
         } catch (NumberFormatException e) {
-            Toast.makeText(this, getString(R.string.toast_invalid_coordinates), Toast.LENGTH_SHORT).show();
+            Toast.makeText(
+                    this,
+                    getString(R.string.toast_invalid_coordinates),
+                    Toast.LENGTH_SHORT
+            ).show();
             return;
         }
 
@@ -457,8 +741,16 @@ public class CommunityActivity extends AppCompatActivity {
                 ? spinnerObstacleType.getSelectedItem().toString()
                 : getString(R.string.obstacle_type_other);
 
-        FirebaseUser user = UserRepository.getInstance().getCurrentUser();
-        String userId = (user != null) ? user.getUid() : "anonymous_user";
+        FirebaseUser user = UserRepository
+                .getInstance()
+                .getCurrentUser();
+
+        if (user == null) {
+            authenticateAndLoadReports();
+            return;
+        }
+
+        String userId = user.getUid();
 
         updateTimestamp();
 
@@ -476,21 +768,41 @@ public class CommunityActivity extends AppCompatActivity {
 
         btnSubmitReport.setEnabled(false);
 
-        ReportRepository.getInstance().createReport(report, new ReportRepository.ReportCallback() {
-            @Override
-            public void onSuccess(String documentId) {
-                btnSubmitReport.setEnabled(true);
-                Toast.makeText(CommunityActivity.this, getString(R.string.toast_report_success), Toast.LENGTH_LONG).show();
-                clearForm();
-            }
+        ReportRepository.getInstance().createReport(
+                report,
+                new ReportRepository.ReportCallback() {
+                    @Override
+                    public void onSuccess(String documentId) {
+                        btnSubmitReport.setEnabled(true);
 
-            @Override
-            public void onFailure(Exception e) {
-                btnSubmitReport.setEnabled(true);
-                String errorMsg = e != null ? e.getMessage() : "";
-                Toast.makeText(CommunityActivity.this, getString(R.string.toast_report_failure, errorMsg), Toast.LENGTH_LONG).show();
-            }
-        });
+                        Toast.makeText(
+                                CommunityActivity.this,
+                                getString(R.string.toast_report_success),
+                                Toast.LENGTH_LONG
+                        ).show();
+
+                        clearForm();
+                    }
+
+                    @Override
+                    public void onFailure(Exception e) {
+                        btnSubmitReport.setEnabled(true);
+
+                        String errorMsg = e != null
+                                ? e.getMessage()
+                                : "";
+
+                        Toast.makeText(
+                                CommunityActivity.this,
+                                getString(
+                                        R.string.toast_report_failure,
+                                        errorMsg
+                                ),
+                                Toast.LENGTH_LONG
+                        ).show();
+                    }
+                }
+        );
     }
 
     private void clearForm() {
@@ -498,47 +810,108 @@ public class CommunityActivity extends AppCompatActivity {
         edtLatitude.setText("");
         edtLongitude.setText("");
         spinnerObstacleType.setSelection(0);
+
         clearSelectedImage();
         updateTimestamp();
     }
 
     private void showReportDetailDialog(final ObstacleReport report) {
-        if (report == null) return;
+        if (report == null) {
+            return;
+        }
 
-        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_report_detail, null);
+        View dialogView = LayoutInflater.from(this).inflate(
+                R.layout.dialog_report_detail,
+                null
+        );
 
-        TextView tvDetailType = dialogView.findViewById(R.id.tvDetailType);
-        TextView tvDetailStatus = dialogView.findViewById(R.id.tvDetailStatus);
-        ImageView ivDetailImage = dialogView.findViewById(R.id.ivDetailImage);
-        TextView tvDetailDescription = dialogView.findViewById(R.id.tvDetailDescription);
-        TextView tvDetailCoordinates = dialogView.findViewById(R.id.tvDetailCoordinates);
-        TextView tvDetailTimestamp = dialogView.findViewById(R.id.tvDetailTimestamp);
-        TextView tvDetailUserId = dialogView.findViewById(R.id.tvDetailUserId);
-        final Button btnMarkResolved = dialogView.findViewById(R.id.btnMarkResolved);
-        Button btnCloseDetail = dialogView.findViewById(R.id.btnCloseDetail);
+        TextView tvDetailType = dialogView.findViewById(
+                R.id.tvDetailType
+        );
 
-        tvDetailType.setText(getString(R.string.report_detail_type, report.getType() != null ? report.getType() : ""));
+        TextView tvDetailStatus = dialogView.findViewById(
+                R.id.tvDetailStatus
+        );
 
-        final boolean isResolved = "resolved".equalsIgnoreCase(report.getStatus());
+        ImageView ivDetailImage = dialogView.findViewById(
+                R.id.ivDetailImage
+        );
+
+        TextView tvDetailDescription = dialogView.findViewById(
+                R.id.tvDetailDescription
+        );
+
+        TextView tvDetailCoordinates = dialogView.findViewById(
+                R.id.tvDetailCoordinates
+        );
+
+        TextView tvDetailTimestamp = dialogView.findViewById(
+                R.id.tvDetailTimestamp
+        );
+
+        TextView tvDetailUserId = dialogView.findViewById(
+                R.id.tvDetailUserId
+        );
+
+        final Button btnMarkResolved = dialogView.findViewById(
+                R.id.btnMarkResolved
+        );
+
+        Button btnCloseDetail = dialogView.findViewById(
+                R.id.btnCloseDetail
+        );
+
+        tvDetailType.setText(
+                getString(
+                        R.string.report_detail_type,
+                        report.getType() != null ? report.getType() : ""
+                )
+        );
+
+        final boolean isResolved =
+                "resolved".equalsIgnoreCase(report.getStatus());
+
         if (isResolved) {
-            tvDetailStatus.setText(getString(R.string.report_status_resolved));
-            tvDetailStatus.setBackgroundResource(R.drawable.bg_status_resolved);
-            tvDetailStatus.setTextColor(Color.parseColor("#123B36"));
+            tvDetailStatus.setText(R.string.report_status_resolved);
+
+            tvDetailStatus.setBackgroundResource(
+                    R.drawable.bg_status_resolved
+            );
+
+            tvDetailStatus.setTextColor(
+                    Color.parseColor("#123B36")
+            );
+
             btnMarkResolved.setEnabled(false);
             btnMarkResolved.setAlpha(0.6f);
         } else {
-            tvDetailStatus.setText(getString(R.string.report_status_active));
-            tvDetailStatus.setBackgroundResource(R.drawable.bg_status_active);
+            tvDetailStatus.setText(R.string.report_status_active);
+
+            tvDetailStatus.setBackgroundResource(
+                    R.drawable.bg_status_active
+            );
+
             tvDetailStatus.setTextColor(Color.WHITE);
+
             btnMarkResolved.setEnabled(true);
             btnMarkResolved.setAlpha(1.0f);
         }
 
         String imageBase64 = report.getImageBase64();
+
         if (imageBase64 != null && !imageBase64.isEmpty()) {
             try {
-                byte[] decodedString = Base64.decode(imageBase64, Base64.DEFAULT);
-                Bitmap bitmap = BitmapFactory.decodeByteArray(decodedString, 0, decodedString.length);
+                byte[] decodedString = Base64.decode(
+                        imageBase64,
+                        Base64.DEFAULT
+                );
+
+                Bitmap bitmap = BitmapFactory.decodeByteArray(
+                        decodedString,
+                        0,
+                        decodedString.length
+                );
+
                 if (bitmap != null) {
                     ivDetailImage.setImageBitmap(bitmap);
                     ivDetailImage.setVisibility(View.VISIBLE);
@@ -552,23 +925,55 @@ public class CommunityActivity extends AppCompatActivity {
             ivDetailImage.setVisibility(View.GONE);
         }
 
-        tvDetailDescription.setText(getString(R.string.report_detail_description, report.getDescription() != null ? report.getDescription() : ""));
-        tvDetailCoordinates.setText(getString(R.string.report_detail_coordinates, String.valueOf(report.getLatitude()), String.valueOf(report.getLongitude())));
+        tvDetailDescription.setText(
+                getString(
+                        R.string.report_detail_description,
+                        report.getDescription() != null
+                                ? report.getDescription()
+                                : ""
+                )
+        );
+
+        tvDetailCoordinates.setText(
+                getString(
+                        R.string.report_detail_coordinates,
+                        String.valueOf(report.getLatitude()),
+                        String.valueOf(report.getLongitude())
+                )
+        );
 
         if (report.getTimestamp() > 0) {
-            tvDetailTimestamp.setText(getString(R.string.report_detail_timestamp, dateFormat.format(new Date(report.getTimestamp()))));
+            tvDetailTimestamp.setText(
+                    getString(
+                            R.string.report_detail_timestamp,
+                            dateFormat.format(
+                                    new Date(report.getTimestamp())
+                            )
+                    )
+            );
         } else {
-            tvDetailTimestamp.setText(getString(R.string.report_detail_timestamp, ""));
+            tvDetailTimestamp.setText(
+                    getString(R.string.report_detail_timestamp, "")
+            );
         }
 
-        tvDetailUserId.setText(getString(R.string.report_detail_user_id, report.getUserId() != null ? report.getUserId() : ""));
+        tvDetailUserId.setText(
+                getString(
+                        R.string.report_detail_user_id,
+                        report.getUserId() != null
+                                ? report.getUserId()
+                                : ""
+                )
+        );
 
         final AlertDialog dialog = new AlertDialog.Builder(this)
                 .setView(dialogView)
                 .create();
 
         if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            dialog.getWindow().setBackgroundDrawableResource(
+                    android.R.color.transparent
+            );
         }
 
         btnCloseDetail.setOnClickListener(new View.OnClickListener() {
@@ -582,24 +987,52 @@ public class CommunityActivity extends AppCompatActivity {
             @Override
             public void onClick(View v) {
                 if (isResolved) {
-                    Toast.makeText(CommunityActivity.this, getString(R.string.already_resolved), Toast.LENGTH_SHORT).show();
+                    Toast.makeText(
+                            CommunityActivity.this,
+                            getString(R.string.already_resolved),
+                            Toast.LENGTH_SHORT
+                    ).show();
                     return;
                 }
-                btnMarkResolved.setEnabled(false);
-                ReportRepository.getInstance().updateReportStatus(report.getId(), "resolved", new ReportRepository.ReportCallback() {
-                    @Override
-                    public void onSuccess(String documentId) {
-                        Toast.makeText(CommunityActivity.this, getString(R.string.toast_status_update_success), Toast.LENGTH_SHORT).show();
-                        dialog.dismiss();
-                    }
 
-                    @Override
-                    public void onFailure(Exception e) {
-                        btnMarkResolved.setEnabled(true);
-                        String errorMsg = e != null ? e.getMessage() : "";
-                        Toast.makeText(CommunityActivity.this, getString(R.string.toast_status_update_failure, errorMsg), Toast.LENGTH_LONG).show();
-                    }
-                });
+                btnMarkResolved.setEnabled(false);
+
+                ReportRepository.getInstance().updateReportStatus(
+                        report.getId(),
+                        "resolved",
+                        new ReportRepository.ReportCallback() {
+                            @Override
+                            public void onSuccess(String documentId) {
+                                Toast.makeText(
+                                        CommunityActivity.this,
+                                        getString(
+                                                R.string.toast_status_update_success
+                                        ),
+                                        Toast.LENGTH_SHORT
+                                ).show();
+
+                                dialog.dismiss();
+                            }
+
+                            @Override
+                            public void onFailure(Exception e) {
+                                btnMarkResolved.setEnabled(true);
+
+                                String errorMsg = e != null
+                                        ? e.getMessage()
+                                        : "";
+
+                                Toast.makeText(
+                                        CommunityActivity.this,
+                                        getString(
+                                                R.string.toast_status_update_failure,
+                                                errorMsg
+                                        ),
+                                        Toast.LENGTH_LONG
+                                ).show();
+                            }
+                        }
+                );
             }
         });
 

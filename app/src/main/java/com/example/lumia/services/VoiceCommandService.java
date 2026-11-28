@@ -1,4 +1,3 @@
-
 package com.example.lumia.services;
 
 import android.content.Context;
@@ -7,6 +6,7 @@ import android.os.Bundle;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
+import android.util.Log;
 
 import com.example.lumia.AlertActivity;
 import com.example.lumia.CommunityActivity;
@@ -31,31 +31,22 @@ public class VoiceCommandService {
     private SpeechRecognizer recognizer;
 
     public VoiceCommandService(Context context, Callback callback) {
-
         this.context = context.getApplicationContext();
-
-        // Khởi tạo SpeechService bằng constructor
-        this.speech = new SpeechService(context);
-
+        this.speech = SpeechService.getInstance(context);
         this.callback = callback;
     }
 
-    // Bắt đầu nhận diện giọng nói
-    // Hàm này cần được gọi trên Main Thread
+    // Gọi trên luồng chính sau khi đã có quyền microphone.
     public void startListening() {
-
         if (!SpeechRecognizer.isRecognitionAvailable(context)) {
             speech.speak("Thiết bị không hỗ trợ nhận diện giọng nói");
             return;
         }
 
-        // Dừng giọng đọc để tránh microphone thu lại giọng của ứng dụng
         speech.stop();
 
         if (recognizer == null) {
-
             recognizer = SpeechRecognizer.createSpeechRecognizer(context);
-
             recognizer.setRecognitionListener(listener);
         }
 
@@ -81,23 +72,18 @@ public class VoiceCommandService {
         recognizer.startListening(intent);
     }
 
-    // Hủy dịch vụ nhận diện giọng nói
     public void destroy() {
-
         if (recognizer != null) {
             recognizer.cancel();
             recognizer.destroy();
             recognizer = null;
         }
 
-        if (speech != null) {
-            speech.close();
-        }
+        speech.close();
     }
 
-    // Chuẩn hóa tiếng Việt có dấu thành không dấu
+    // Chuyển tiếng Việt có dấu thành không dấu.
     private static String normalize(String input) {
-
         String normalized = Normalizer.normalize(
                 input.toLowerCase(Locale.forLanguageTag("vi-VN")),
                 Normalizer.Form.NFD
@@ -108,11 +94,8 @@ public class VoiceCommandService {
                 .replace('đ', 'd');
     }
 
-    // Kiểm tra từ khóa
     private static boolean has(String text, String... keywords) {
-
         for (String keyword : keywords) {
-
             if (text.contains(keyword)) {
                 return true;
             }
@@ -121,48 +104,46 @@ public class VoiceCommandService {
         return false;
     }
 
-    // Xử lý lệnh người dùng
     private boolean handle(String heard) {
-
         String text = " " + normalize(heard) + " ";
 
-        // Đọc lại nội dung gần nhất
+        // Kiểm tra lệnh đọc lại trước lệnh mở OCR.
         if (has(text, "doc lai", "lap lai")) {
             speech.repeatLast();
             return true;
         }
 
-        // Dừng giọng đọc
         if (has(text, " dung ", " im ", "im lang")) {
             speech.stop();
             return true;
         }
 
-        // Mở nhận diện xung quanh
+        if (has(text, "doc giup", "doc van ban")) {
+            open(SeeActivity.class);
+            return true;
+        }
+
         if (has(text, "nhin", "camera", "xung quanh")) {
             open(SeeActivity.class);
             return true;
         }
 
-        // Mở cảnh báo vật cản
-        if (has(text, "canh bao", "vat can")) {
-            open(AlertActivity.class);
-            return true;
-        }
-
-        // Mở dẫn đường
-        if (has(text, "dan duong", "chi duong")) {
-            open(NavigationActivity.class);
-            return true;
-        }
-
-        // Mở cộng đồng
+        // Kiểm tra báo cáo trước từ khóa vật cản.
         if (has(text, "cong dong", "bao cao")) {
             open(CommunityActivity.class);
             return true;
         }
 
-        // Mở cài đặt
+        if (has(text, "canh bao", "vat can")) {
+            open(AlertActivity.class);
+            return true;
+        }
+
+        if (has(text, "dan duong", "chi duong")) {
+            open(NavigationActivity.class);
+            return true;
+        }
+
         if (has(text, "cai dat")) {
             open(SettingsActivity.class);
             return true;
@@ -171,95 +152,88 @@ public class VoiceCommandService {
         return false;
     }
 
-    // Mở màn hình tương ứng
     private void open(Class<?> activityClass) {
-
         try {
 
-            speech.speak("Đang mở");
-
-            Intent intent = new Intent(
-                    context,
-                    activityClass
-            );
-
+            Intent intent = new Intent(context, activityClass);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
 
             context.startActivity(intent);
-
         } catch (Exception e) {
-
             speech.speak("Chức năng này chưa sẵn sàng");
         }
     }
 
-    // Lắng nghe kết quả nhận diện
-    private final RecognitionListener listener = new RecognitionListener() {
+    private final RecognitionListener listener =
+            new RecognitionListener() {
 
-        @Override
-        public void onResults(Bundle results) {
+                @Override
+                public void onResults(Bundle results) {
+                    ArrayList<String> list =
+                            results.getStringArrayList(
+                                    SpeechRecognizer.RESULTS_RECOGNITION
+                            );
 
-            ArrayList<String> list = results.getStringArrayList(
-                    SpeechRecognizer.RESULTS_RECOGNITION
-            );
+                    if (list == null || list.isEmpty()) {
+                        speech.speak(
+                                "Mình chưa nghe rõ, bạn nói lại nhé"
+                        );
+                        return;
+                    }
 
-            if (list == null || list.isEmpty()) {
+                    for (String result : list) {
+                        if (handle(result)) {
+                            return;
+                        }
+                    }
 
-                speech.speak("Mình chưa nghe rõ, bạn nói lại nhé");
-                return;
-            }
-
-            // Thử xử lý tối đa 5 kết quả nhận diện
-            for (String result : list) {
-
-                if (handle(result)) {
-                    return;
+                    if (callback != null) {
+                        callback.onUnknown(list.get(0));
+                    }
                 }
-            }
 
-            // Không hiểu lệnh
-            if (callback != null) {
-                callback.onUnknown(list.get(0));
-            }
-        }
-      
-        @Override
-        public void onError(int error) {
-            android.util.Log.e("VoiceCmd", "SpeechRecognizer error = " + error);
+                @Override
+                public void onError(int error) {
+                    Log.e(
+                            "VoiceCmd",
+                            "SpeechRecognizer error = " + error
+                    );
 
-            if (error == SpeechRecognizer.ERROR_NO_MATCH
-                    || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
+                    if (error == SpeechRecognizer.ERROR_NO_MATCH
+                            || error
+                            == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
+                        speech.speak(
+                                "Mình chưa nghe rõ, bạn nói lại nhé"
+                        );
+                    }
+                }
 
-                speech.speak("Mình chưa nghe rõ, bạn nói lại nhé");
-            }
-        }
+                @Override
+                public void onReadyForSpeech(Bundle params) {
+                }
 
-        @Override
-        public void onReadyForSpeech(Bundle params) {
-        }
+                @Override
+                public void onBeginningOfSpeech() {
+                }
 
-        @Override
-        public void onBeginningOfSpeech() {
-        }
+                @Override
+                public void onRmsChanged(float rmsdB) {
+                }
 
-        @Override
-        public void onRmsChanged(float rmsdB) {
-        }
+                @Override
+                public void onBufferReceived(byte[] buffer) {
+                }
 
-        @Override
-        public void onBufferReceived(byte[] buffer) {
-        }
+                @Override
+                public void onEndOfSpeech() {
+                }
 
-        @Override
-        public void onEndOfSpeech() {
-        }
+                @Override
+                public void onPartialResults(Bundle partialResults) {
+                }
 
-        @Override
-        public void onPartialResults(Bundle partialResults) {
-        }
-
-        @Override
-        public void onEvent(int eventType, Bundle params) {
-        }
-    };
+                @Override
+                public void onEvent(int eventType, Bundle params) {
+                }
+            };
 }

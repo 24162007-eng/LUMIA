@@ -43,7 +43,7 @@ public class SeeActivity extends AppCompatActivity {
 
         // Khởi tạo các service
         cameraService = new CameraService(this);
-        speechService = new SpeechService(this);
+        speechService = SpeechService.getInstance(this);
 
         // Nút đọc văn bản OCR
         findViewById(R.id.btnReadText).setOnClickListener(v -> {

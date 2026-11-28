@@ -53,7 +53,7 @@ public class AlertActivity extends FeatureActivity {
         tvAlertResult = findViewById(R.id.alertResultText);
 
         cameraService = new CameraService(this);
-        speechService = new SpeechService(this);
+        speechService = SpeechService.getInstance(this);
 
         cameraPermissionLauncher =
                 registerForActivityResult(

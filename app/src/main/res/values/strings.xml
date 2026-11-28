@@ -64,6 +64,8 @@
     <string name="go_repeat">Nghe lại chỉ dẫn</string>
     <string name="go_stop">Dừng dẫn đường</string>
     <string name="go_current_location">Dùng vị trí hiện tại</string>
+    <string name="go_location_idle">Bấm Vị trí hiện tại để lấy GPS</string>
+    <string name="go_location_coordinates_empty">Chưa có tọa độ</string>
 
     <!-- COMMUNITY - SAMPLE -->
     <string name="community_report_one">Lối đi bị chặn</string>
@@ -96,7 +98,7 @@
     <string name="toast_report_failure">Gửi báo cáo thất bại: %s</string>
     <string name="submitting_report">Đang gửi báo cáo...</string>
 
-    <!-- COMMUNITY - REPORT LIST & DETAILS -->
+    <!-- COMMUNITY - REPORT LIST AND DETAILS -->
     <string name="community_list_title">Danh sách báo cáo cộng đồng</string>
     <string name="report_status_active">Đang cảnh báo</string>
     <string name="report_status_resolved">Đã khắc phục</string>
@@ -131,7 +133,7 @@
         <item>@string/obstacle_type_other</item>
     </string-array>
 
-    <!-- COMMUNITY - GPS, IMAGE & FILTERING STRINGS -->
+    <!-- COMMUNITY - GPS, IMAGE AND FILTERING -->
     <string name="image_label">Hình ảnh vật cản (Không bắt buộc)</string>
     <string name="btn_pick_image">Chụp / Chọn ảnh</string>
     <string name="btn_remove_image">Xóa ảnh</string>
@@ -157,5 +159,9 @@
         <item>@string/filter_resolved</item>
         <item>@string/filter_nearby</item>
     </string-array>
+
+    <string name="go_voice_no_result">Chưa nghe được điểm đến. Hãy thử lại.</string>
+    <string name="go_voice_unavailable">Thiết bị chưa có ứng dụng hỗ trợ nhập giọng nói.</string>
+    <string name="community_auth_failed">Chưa xác thực được để truy cập báo cáo. Hãy kiểm tra kết nối mạng rồi thử lại.</string>
 
 </resources>
