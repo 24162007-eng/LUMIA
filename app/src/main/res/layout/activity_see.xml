@@ -70,7 +70,7 @@
                     app:implementationMode="compatible" />
             </FrameLayout>
 
-            <!-- Detection result -->
+            <!-- Detection result card -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -80,6 +80,15 @@
                 android:layout_marginTop="12dp"
                 android:minHeight="104dp"
                 android:gravity="center">
+
+                <TextView
+                    android:id="@+id/tvBenchmarkInfo"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="6dp"
+                    android:textColor="#7A8A85"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
 
                 <TextView
                     android:id="@+id/tvDetectionResult"

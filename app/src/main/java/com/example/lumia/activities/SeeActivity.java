@@ -3,6 +3,7 @@ package com.example.lumia.activities;
 import android.Manifest;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -22,6 +23,7 @@ public class SeeActivity extends AppCompatActivity {
 
     private PreviewView previewView;
     private TextView tvDetectionResult;
+    private TextView tvBenchmarkInfo;
 
     private CameraService cameraService;
     private SpeechService speechService;
@@ -40,6 +42,7 @@ public class SeeActivity extends AppCompatActivity {
         // Ánh xạ giao diện
         previewView = findViewById(R.id.cameraPreview);
         tvDetectionResult = findViewById(R.id.tvDetectionResult);
+        tvBenchmarkInfo = findViewById(R.id.tvBenchmarkInfo);
 
         // Khởi tạo các service
         cameraService = new CameraService(this);
@@ -133,9 +136,16 @@ public class SeeActivity extends AppCompatActivity {
                     public void onDetectionResults(
                             List<String> labels,
                             List<String> objects,
-                            String recognizedTextResult
+                            String recognizedTextResult,
+                            long inferenceTimeMs
                     ) {
                         runOnUiThread(() -> {
+                            // Cập nhật Benchmark Info
+                            if (tvBenchmarkInfo != null) {
+                                tvBenchmarkInfo.setText(getString(R.string.benchmark_fmt, inferenceTimeMs));
+                                tvBenchmarkInfo.setVisibility(View.VISIBLE);
+                            }
+
                             // Lưu kết quả OCR mới nhất
                             recognizedText = recognizedTextResult == null ? "" : recognizedTextResult.trim();
 

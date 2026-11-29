@@ -4,6 +4,8 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Rect;
 import android.media.Image;
+import android.os.SystemClock;
+import android.util.Log;
 
 import androidx.camera.core.CameraSelector;
 import androidx.camera.core.ExperimentalGetImage;
@@ -50,6 +52,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @ExperimentalGetImage
 public class CameraService {
 
+    private static final String BENCHMARK_TAG = "LUMIA_BENCHMARK";
+
     private final Context context;
     private final ExecutorService cameraExecutor;
 
@@ -87,7 +91,8 @@ public class CameraService {
         void onDetectionResults(
                 List<String> labels,
                 List<String> objects,
-                String recognizedText
+                String recognizedText,
+                long inferenceTimeMs
         );
 
         void onError(String error);
@@ -100,7 +105,8 @@ public class CameraService {
     public interface OnAlertDetectionListener {
 
         void onAlertObjectsDetected(
-                List<AlertObjectInfo> objects
+                List<AlertObjectInfo> objects,
+                long inferenceTimeMs
         );
 
         void onError(String error);
@@ -245,7 +251,8 @@ public class CameraService {
                     public void onDetectionResults(
                             List<String> labels,
                             List<String> objects,
-                            String recognizedText
+                            String recognizedText,
+                            long inferenceTimeMs
                     ) {
 // ALERT không dùng kết quả tổng hợp SEE.
                     }
@@ -303,6 +310,7 @@ public class CameraService {
         }
 
         lastDetectionTime = currentTime;
+        long startTimeMs = SystemClock.elapsedRealtime();
 
         try {
 
@@ -330,6 +338,9 @@ public class CameraService {
                     detectionTask,
                     textTask
             ).addOnCompleteListener(task -> {
+
+                long inferenceTimeMs = SystemClock.elapsedRealtime() - startTimeMs;
+                Log.d(BENCHMARK_TAG, "Inference Latency: " + inferenceTimeMs + " ms");
 
                 try {
 
@@ -496,7 +507,8 @@ public class CameraService {
                             alertListener.onAlertObjectsDetected(
                                     new ArrayList<>(
                                             alertObjectResults
-                                    )
+                                    ),
+                                    inferenceTimeMs
                             );
                         }
 
@@ -519,7 +531,8 @@ public class CameraService {
                                 listener.onDetectionResults(
                                         labelResults,
                                         objectResults,
-                                        recognizedText
+                                        recognizedText,
+                                        inferenceTimeMs
                                 );
                             }
                         }
