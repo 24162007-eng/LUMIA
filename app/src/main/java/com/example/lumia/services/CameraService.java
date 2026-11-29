@@ -76,7 +76,7 @@ public class CameraService {
 
     private boolean released = false;
 
-    private static final long DETECTION_INTERVAL = 700;
+    private static final long DETECTION_INTERVAL = 500;
 
 // =========================================
 // INTERFACE SEE
