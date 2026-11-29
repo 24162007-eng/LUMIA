@@ -54,6 +54,13 @@
     <string name="alert_start">Bắt đầu</string>
     <string name="alert_stop">Dừng</string>
     <string name="alert_note">LUMIA hỗ trợ cảnh báo, không đảm bảo an toàn tuyệt đối</string>
+    <string name="alert_path_clear">Đường đi thông thoáng, an toàn</string>
+    <string name="alert_left_fmt">Chú ý, có %s bên trái</string>
+    <string name="alert_center_fmt">Cẩn thận, có %s phía trước</string>
+    <string name="alert_right_fmt">Chú ý, có %s bên phải</string>
+    <string name="alert_camera_stopped">Đã dừng camera cảnh báo</string>
+    <string name="alert_camera_started">Camera đang hoạt động, tìm kiếm vật cản...</string>
+    <string name="alert_camera_permission_required">Cần quyền camera để sử dụng tính năng Cảnh báo.</string>
 
     <!-- GO / NAVIGATION -->
     <string name="go_destination">Bạn muốn đến đâu?</string>
