@@ -134,6 +134,15 @@
                 android:gravity="center">
 
                 <TextView
+                    android:id="@+id/tvAlertBenchmark"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="4dp"
+                    android:textColor="#7A8A85"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+
+                <TextView
                     android:id="@+id/alertResultText"
                     style="@style/Widget.Lumia.FeatureHeading"
                     android:layout_width="match_parent"

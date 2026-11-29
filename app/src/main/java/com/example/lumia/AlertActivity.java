@@ -11,7 +11,6 @@ import android.os.Bundle;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.view.View;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -32,6 +31,7 @@ public class AlertActivity extends FeatureActivity {
     private PreviewView previewView;
     private TextView tvCameraStatus;
     private TextView tvAlertResult;
+    private TextView tvAlertBenchmark;
     private View alertResultCard;
 
     private CameraService cameraService;
@@ -59,6 +59,7 @@ public class AlertActivity extends FeatureActivity {
         previewView = findViewById(R.id.alertCameraPreview);
         tvCameraStatus = findViewById(R.id.alert_camera_hint);
         tvAlertResult = findViewById(R.id.alertResultText);
+        tvAlertBenchmark = findViewById(R.id.tvAlertBenchmark);
         alertResultCard = findViewById(R.id.alertResultCard);
 
         cameraService = new CameraService(this);
@@ -153,11 +154,16 @@ public class AlertActivity extends FeatureActivity {
 
                     @Override
                     public void onAlertObjectsDetected(
-                            List<AlertObjectInfo> objects
+                            List<AlertObjectInfo> objects,
+                            long inferenceTimeMs
                     ) {
                         runOnUiThread(() -> {
                             if (!alertRunning) {
                                 return;
+                            }
+                            if (tvAlertBenchmark != null) {
+                                tvAlertBenchmark.setText(getString(R.string.benchmark_fmt, inferenceTimeMs));
+                                tvAlertBenchmark.setVisibility(View.VISIBLE);
                             }
                             processObjects(objects);
                         });
