@@ -1,389 +1,479 @@
 package com.example.lumia;
 
 import android.Manifest;
-import android.content.ActivityNotFoundException;
-import android.content.Intent;
+import android.content.Context;
 import android.content.pm.PackageManager;
 import android.location.Location;
 import android.location.LocationManager;
 import android.os.Bundle;
-import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Looper;
-import android.speech.RecognizerIntent;
+import android.os.SystemClock;
+import android.util.Log;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.content.ContextCompat;
 import androidx.core.location.LocationManagerCompat;
 
+import com.example.lumia.services.LocationService;
+import com.example.lumia.services.NavigationService;
 import com.example.lumia.services.SpeechService;
+import com.example.lumia.services.VoiceCommandService;
 
-import java.util.ArrayList;
 import java.util.Locale;
 
 public class NavigationActivity extends FeatureActivity {
 
-    private static final long LOCATION_TIMEOUT_MS = 20000;
+    private final Handler handler = new Handler(Looper.getMainLooper());
 
-    private final Handler handler =
-            new Handler(Looper.getMainLooper());
+    private EditText destinationInput;
+    private TextView locationStatus, locationDetails, directions;
+    private Button startButton, locationButton;
 
-    private TextView locationStatus;
-    private TextView locationDetails;
-    private Button currentLocationButton;
+    private SpeechService speech;
+    private VoiceCommandService voice;
+    private LocationService location;
+    private NavigationService navigation;
+    private Location lastLocation;
 
-    private LocationManager locationManager;
-    private SpeechService speechService;
-    private CancellationSignal locationRequest;
+    private boolean active;
+    private boolean tracking;
+    private boolean navigating;
+    private boolean loading;
+    private boolean recording;
+    private boolean pendingRoute;
 
-    private String lastLocationText = "";
+    private int requestId;
+    private int offRouteCount;
+    private long lastReroute;
+    private String lastInstruction = "";
 
-    private final ActivityResultLauncher<String[]> locationPermissionLauncher =
+    private final ActivityResultLauncher<String[]> locationPermission =
             registerForActivityResult(
                     new ActivityResultContracts.RequestMultiplePermissions(),
                     result -> {
                         if (hasLocationPermission()) {
-                            fetchCurrentLocation();
+                            startLocation();
+
+                            if (pendingRoute
+                                    && !hasPermission(
+                                    Manifest.permission.ACCESS_FINE_LOCATION)) {
+                                pendingRoute = false;
+                                showInstruction(
+                                        "Hãy cho phép vị trí chính xác để dẫn đường.",
+                                        true
+                                );
+                            }
                         } else {
-                            showLocationError(
-                                    R.string.gps_permission_denied
+                            pendingRoute = false;
+                            showInstruction(
+                                    getString(R.string.gps_permission_denied),
+                                    true
                             );
                         }
                     }
             );
 
-    private final ActivityResultLauncher<Intent> destinationVoiceLauncher =
+    private final ActivityResultLauncher<String> audioPermission =
             registerForActivityResult(
-                    new ActivityResultContracts.StartActivityForResult(),
-                    result -> {
-                        if (result.getResultCode() != RESULT_OK) {
-                            return;
+                    new ActivityResultContracts.RequestPermission(),
+                    granted -> {
+                        if (granted) {
+                            listenDestination();
+                        } else {
+                            showInstruction(
+                                    "Cần quyền micro. Bạn vẫn có thể nhập điểm đến bằng bàn phím.",
+                                    true
+                            );
                         }
-
-                        Intent data = result.getData();
-
-                        ArrayList<String> matches = data == null
-                                ? null
-                                : data.getStringArrayListExtra(
-                                RecognizerIntent.EXTRA_RESULTS
-                        );
-
-                        if (matches == null
-                                || matches.isEmpty()
-                                || matches.get(0) == null
-                                || matches.get(0).trim().isEmpty()) {
-                            Toast.makeText(
-                                    this,
-                                    R.string.go_voice_no_result,
-                                    Toast.LENGTH_SHORT
-                            ).show();
-                            return;
-                        }
-
-                        EditText destinationInput = findViewById(
-                                R.id.destinationInput
-                        );
-
-                        destinationInput.setText(
-                                matches.get(0).trim()
-                        );
                     }
             );
 
-    private final Runnable locationTimeout = () -> {
-        if (locationRequest != null) {
-            cancelLocationRequest();
-            showLocationError(R.string.gps_error);
+    private final Runnable gpsTimeout = () -> {
+        pendingRoute = false;
+        stopLocation();
+        locationStatus.setText("Chưa lấy được vị trí");
+        showInstruction(
+                "Chưa có tín hiệu GPS mới. Hãy bật định vị và thử ở nơi thoáng.",
+                true
+        );
+    };
+
+    private final Runnable voiceTimeout = () -> {
+        if (recording) {
+            voice.cancel();
+            recording = false;
+            updateButtons();
+            showInstruction(
+                    "Mình chưa nghe rõ, bạn bấm micro để thử lại nhé.",
+                    true
+            );
         }
     };
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
         showFeature(R.layout.activity_navigation);
 
-        locationStatus = findViewById(
-                R.id.tvLocationStatus
-        );
+        destinationInput = findViewById(R.id.destinationInput);
+        locationStatus = findViewById(R.id.tvLocationStatus);
+        locationDetails = findViewById(R.id.tvLocationDetails);
+        directions = findViewById(R.id.tvRouteInstruction);
+        startButton = findViewById(R.id.btnStartNavigation);
+        locationButton = findViewById(R.id.btnCurrentLocation);
 
-        locationDetails = findViewById(
-                R.id.tvLocationDetails
-        );
+        speech = SpeechService.getInstance(this);
+        voice = new VoiceCommandService(this, heard -> { });
+        navigation = new NavigationService();
+        location = new LocationService(this, this::onLocation);
 
-        currentLocationButton = findViewById(
-                R.id.btnCurrentLocation
-        );
+        locationButton.setOnClickListener(view -> {
+            speech.stop();
 
-        locationManager = (LocationManager) getSystemService(
-                LOCATION_SERVICE
-        );
-
-        speechService = SpeechService.getInstance(this);
-
-        findViewById(R.id.btnDestinationVoice).setOnClickListener(
-                view -> requestDestinationVoice()
-        );
-
-        currentLocationButton.setOnClickListener(
-                view -> requestCurrentLocation()
-        );
-
-        Button repeatButton = findViewById(
-                R.id.btnRepeatDirections
-        );
-
-        repeatButton.setText(R.string.see_repeat);
-
-        repeatButton.setOnClickListener(view -> {
-            if (lastLocationText.isEmpty()) {
-                speechService.speak(
-                        getString(R.string.go_location_idle)
-                );
+            if (hasLocationPermission()) {
+                startLocation();
             } else {
-                speechService.stop();
-                speechService.speak(lastLocationText);
+                requestLocationPermission();
             }
         });
 
-        Button stopButton = findViewById(
-                R.id.btnStopNavigation
-        );
-
-        stopButton.setText(R.string.alert_stop);
-
-        stopButton.setOnClickListener(view -> {
-            cancelLocationRequest();
-            speechService.stop();
-            locationStatus.setText(R.string.alert_stop);
+        findViewById(R.id.btnDestinationVoice).setOnClickListener(view -> {
+            if (hasPermission(Manifest.permission.RECORD_AUDIO)) {
+                listenDestination();
+            } else {
+                audioPermission.launch(Manifest.permission.RECORD_AUDIO);
+            }
         });
-    }
 
-    private void requestDestinationVoice() {
-        Intent intent = new Intent(
-                RecognizerIntent.ACTION_RECOGNIZE_SPEECH
-        );
+        startButton.setOnClickListener(view -> startRoute());
 
-        intent.putExtra(
-                RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
-        );
+        findViewById(R.id.btnRepeatDirections).setOnClickListener(view -> {
+            speech.stop();
+            speech.speak(
+                    lastInstruction.isEmpty()
+                            ? "Chưa có chỉ dẫn. Hãy nhập điểm đến rồi bấm Bắt đầu dẫn đường."
+                            : lastInstruction
+            );
+        });
 
-        intent.putExtra(
-                RecognizerIntent.EXTRA_LANGUAGE,
-                "vi-VN"
-        );
-
-        intent.putExtra(
-                RecognizerIntent.EXTRA_PROMPT,
-                getString(R.string.go_destination)
-        );
-
-        speechService.stop();
-
-        try {
-            destinationVoiceLauncher.launch(intent);
-        } catch (ActivityNotFoundException e) {
-            Toast.makeText(
-                    this,
-                    R.string.go_voice_unavailable,
-                    Toast.LENGTH_LONG
-            ).show();
-        }
+        findViewById(R.id.btnStopNavigation).setOnClickListener(view -> {
+            cancelNavigation();
+            locationStatus.setText("Đã dừng cập nhật vị trí");
+            directions.setText("Đã dừng dẫn đường.");
+            lastInstruction = "";
+        });
     }
 
     private boolean hasPermission(String permission) {
-        return ContextCompat.checkSelfPermission(
-                this,
-                permission
-        ) == PackageManager.PERMISSION_GRANTED;
+        return ContextCompat.checkSelfPermission(this, permission)
+                == PackageManager.PERMISSION_GRANTED;
     }
 
     private boolean hasLocationPermission() {
-        return hasPermission(
-                Manifest.permission.ACCESS_FINE_LOCATION
-        ) || hasPermission(
+        return hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+                || hasPermission(Manifest.permission.ACCESS_COARSE_LOCATION);
+    }
+
+    private void requestLocationPermission() {
+        locationPermission.launch(new String[]{
+                Manifest.permission.ACCESS_FINE_LOCATION,
                 Manifest.permission.ACCESS_COARSE_LOCATION
-        );
+        });
     }
 
-    private void requestCurrentLocation() {
-        if (hasLocationPermission()) {
-            fetchCurrentLocation();
-        } else {
-            locationPermissionLauncher.launch(
-                    new String[]{
-                            Manifest.permission.ACCESS_FINE_LOCATION,
-                            Manifest.permission.ACCESS_COARSE_LOCATION
-                    }
+    private void startLocation() {
+        if (!active || tracking) return;
+
+        LocationManager manager =
+                (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+
+        if (manager == null || !LocationManagerCompat.isLocationEnabled(manager)) {
+            pendingRoute = false;
+            showInstruction(
+                    "Hãy bật Vị trí trên điện thoại rồi thử lại.",
+                    true
             );
-        }
-    }
-
-    private void fetchCurrentLocation() {
-        cancelLocationRequest();
-
-        if (!hasLocationPermission()) {
-            showLocationError(
-                    R.string.gps_permission_denied
-            );
-            return;
-        }
-
-        if (locationManager == null) {
-            showLocationError(R.string.gps_error);
             return;
         }
 
         try {
-            String provider;
+            tracking = true;
+            locationButton.setEnabled(false);
+            locationStatus.setText(R.string.gps_fetching);
 
-            boolean fineLocationGranted = hasPermission(
-                    Manifest.permission.ACCESS_FINE_LOCATION
+            handler.removeCallbacks(gpsTimeout);
+            handler.postDelayed(gpsTimeout, 20000);
+
+            location.start();
+        } catch (RuntimeException error) {
+            pendingRoute = false;
+            stopLocation();
+
+            Log.w("Nav", "Không lấy được vị trí", error);
+
+            showInstruction(
+                    "Chưa lấy được GPS. Hãy kiểm tra quyền vị trí.",
+                    true
             );
+        }
+    }
 
-            if (fineLocationGranted
-                    && locationManager.isProviderEnabled(
-                    LocationManager.GPS_PROVIDER
-            )) {
-                provider = LocationManager.GPS_PROVIDER;
-            } else if (locationManager.isProviderEnabled(
-                    LocationManager.NETWORK_PROVIDER
-            )) {
-                provider = LocationManager.NETWORK_PROVIDER;
-            } else {
-                showLocationError(R.string.gps_error);
-                return;
+    private void onLocation(Location value) {
+        if (!active || !tracking || value == null) return;
+
+        long ageMs = (
+                SystemClock.elapsedRealtimeNanos()
+                        - value.getElapsedRealtimeNanos()
+        ) / 1000000;
+
+        if (ageMs > 30000) return;
+
+        lastLocation = new Location(value);
+        handler.removeCallbacks(gpsTimeout);
+
+        locationButton.setEnabled(true);
+        locationStatus.setText("Đã nhận vị trí hiện tại");
+        locationDetails.setText(String.format(
+                Locale.getDefault(),
+                "Vĩ độ: %.6f\nKinh độ: %.6f",
+                value.getLatitude(),
+                value.getLongitude()
+        ));
+
+        if (pendingRoute) {
+            pendingRoute = false;
+            startRoute();
+            return;
+        }
+
+        if (!navigating || loading || recording) return;
+
+        String instruction = navigation.checkProgress(value);
+        if (instruction != null) {
+            showInstruction(instruction, true);
+        }
+
+        if (navigation.isFinished()) {
+            navigating = false;
+            return;
+        }
+
+        if (navigation.isOffRoute(value)) {
+            offRouteCount++;
+
+            if (offRouteCount >= 3
+                    && SystemClock.elapsedRealtime() - lastReroute > 15000) {
+                offRouteCount = 0;
+                lastReroute = SystemClock.elapsedRealtime();
+                loading = true;
+
+                updateButtons();
+                showInstruction(
+                        "Bạn đi lệch đường, đang tìm đường mới.",
+                        true
+                );
+
+                navigation.reroute(
+                        new Location(value),
+                        routeCallback(++requestId, true)
+                );
+            }
+        } else {
+            offRouteCount = 0;
+        }
+    }
+
+    private void listenDestination() {
+        if (!active || recording || loading) return;
+
+        recording = true;
+        updateButtons();
+        directions.setText("Đang nghe điểm đến…");
+
+        handler.postDelayed(voiceTimeout, 15000);
+
+        voice.listenForText(new VoiceCommandService.TextCallback() {
+            @Override
+            public void onText(String text) {
+                handler.removeCallbacks(voiceTimeout);
+                recording = false;
+                updateButtons();
+
+                if (!active) return;
+
+                destinationInput.setText(text);
+                startRoute();
             }
 
-            lastLocationText = "";
+            @Override
+            public void onFail() {
+                handler.removeCallbacks(voiceTimeout);
+                recording = false;
+                updateButtons();
 
-            locationStatus.setText(
-                    R.string.gps_fetching
-            );
+                if (active) {
+                    showInstruction(
+                            "Mình chưa nghe rõ, bạn bấm micro để thử lại nhé.",
+                            true
+                    );
+                }
+            }
+        });
+    }
 
-            locationDetails.setText(
-                    R.string.go_location_coordinates_empty
-            );
+    private void startRoute() {
+        if (!active || loading || recording) return;
 
-            currentLocationButton.setEnabled(false);
+        String query = destinationInput.getText().toString().trim();
 
-            CancellationSignal request =
-                    new CancellationSignal();
+        if (query.isEmpty()) {
+            destinationInput.setError("Hãy nhập hoặc nói điểm đến.");
+            destinationInput.requestFocus();
+            return;
+        }
 
-            locationRequest = request;
+        if (BuildConfig.ORS_API_KEY.trim().isEmpty()) {
+            Log.w("Nav", "Chưa cấu hình ORS_API_KEY");
+            showInstruction("Chưa cấu hình dịch vụ dẫn đường.", true);
+            return;
+        }
 
-            handler.postDelayed(
-                    locationTimeout,
-                    LOCATION_TIMEOUT_MS
-            );
+        if (!hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)) {
+            pendingRoute = true;
+            requestLocationPermission();
+            return;
+        }
 
-            LocationManagerCompat.getCurrentLocation(
-                    locationManager,
-                    provider,
-                    request,
-                    ContextCompat.getMainExecutor(this),
-                    location -> {
-                        // Bỏ kết quả của yêu cầu đã bị hủy.
-                        if (locationRequest != request) {
-                            return;
-                        }
+        if (lastLocation == null
+                || (SystemClock.elapsedRealtimeNanos()
+                - lastLocation.getElapsedRealtimeNanos()) / 1000000 > 30000) {
+            pendingRoute = true;
+            showInstruction("Đang chờ vị trí GPS để tìm đường…", true);
+            startLocation();
+            return;
+        }
 
-                        cancelLocationRequest();
+        startLocation();
+        if (!tracking) return;
 
-                        if (location == null) {
-                            showLocationError(
-                                    R.string.gps_error
-                            );
-                        } else {
-                            showLocation(location);
-                        }
-                    }
-            );
+        pendingRoute = false;
+        navigating = false;
+        loading = true;
+        offRouteCount = 0;
 
-        } catch (SecurityException e) {
-            cancelLocationRequest();
+        updateButtons();
+        showInstruction("Đang tìm đường đến " + query + "…", true);
 
-            showLocationError(
-                    R.string.gps_permission_denied
-            );
+        navigation.startTo(
+                query,
+                new Location(lastLocation),
+                routeCallback(++requestId, false)
+        );
+    }
 
-        } catch (IllegalArgumentException e) {
-            cancelLocationRequest();
-            showLocationError(R.string.gps_error);
+    private NavigationService.Callback routeCallback(int id, boolean reroute) {
+        return new NavigationService.Callback() {
+            @Override
+            public void onRoute(String label, String firstSay) {
+                if (!active || id != requestId) return;
+
+                loading = false;
+                navigating = true;
+                lastReroute = SystemClock.elapsedRealtime();
+
+                updateButtons();
+
+                showInstruction(
+                        (reroute
+                                ? "Đã có đường mới. "
+                                : "Đi đến " + label + ". ")
+                                + firstSay,
+                        true
+                );
+            }
+
+            @Override
+            public void onError(String message) {
+                if (!active || id != requestId) return;
+
+                loading = false;
+                navigating = false;
+                updateButtons();
+
+                Log.w("Nav", "Không tìm được đường: " + message);
+
+                showInstruction(
+                        "Không tìm được đường. Hãy kiểm tra mạng và điểm đến rồi thử lại.",
+                        true
+                );
+            }
+        };
+    }
+
+    private void showInstruction(String text, boolean read) {
+        directions.setText(text);
+        lastInstruction = text;
+
+        if (read && active) {
+            speech.speak(text);
         }
     }
 
-    private void showLocation(Location location) {
-        String latitude = String.format(
-                Locale.getDefault(),
-                "%.6f",
-                location.getLatitude()
-        );
-
-        String longitude = String.format(
-                Locale.getDefault(),
-                "%.6f",
-                location.getLongitude()
-        );
-
-        lastLocationText = getString(
-                R.string.report_detail_coordinates,
-                latitude,
-                longitude
-        );
-
-        locationStatus.setText(
-                R.string.gps_success
-        );
-
-        locationDetails.setText(
-                lastLocationText
-        );
-
-        speechService.speak(lastLocationText);
+    private void updateButtons() {
+        startButton.setEnabled(!loading && !recording);
+        findViewById(R.id.btnDestinationVoice)
+                .setEnabled(!loading && !recording);
     }
 
-    private void showLocationError(int messageId) {
-        lastLocationText = "";
-
-        locationStatus.setText(messageId);
-
-        locationDetails.setText(
-                R.string.go_location_coordinates_empty
-        );
-
-        speechService.speak(
-                getString(messageId)
-        );
+    private void stopLocation() {
+        handler.removeCallbacks(gpsTimeout);
+        tracking = false;
+        location.stop();
+        locationButton.setEnabled(true);
     }
 
-    private void cancelLocationRequest() {
-        handler.removeCallbacks(locationTimeout);
+    private void cancelNavigation() {
+        requestId++;
+        pendingRoute = false;
+        navigating = false;
+        loading = false;
+        recording = false;
 
-        if (locationRequest != null) {
-            CancellationSignal request = locationRequest;
-            locationRequest = null;
-            request.cancel();
-        }
+        handler.removeCallbacksAndMessages(null);
+        voice.cancel();
+        speech.stop();
+        stopLocation();
+        updateButtons();
+    }
 
-        if (currentLocationButton != null) {
-            currentLocationButton.setEnabled(true);
+    @Override
+    protected void onStart() {
+        super.onStart();
+        active = true;
+
+        if (hasLocationPermission()) {
+            startLocation();
         }
     }
 
     @Override
     protected void onStop() {
-        if (locationRequest != null) {
-            cancelLocationRequest();
+        boolean wasRunning =
+                navigating || loading || recording || pendingRoute;
 
-            locationStatus.setText(
-                    R.string.go_location_idle
+        active = false;
+        cancelNavigation();
+
+        if (wasRunning) {
+            directions.setText(
+                    "Đã tạm dừng. Bấm Bắt đầu dẫn đường để tiếp tục tìm đường."
             );
+            lastInstruction = "";
         }
 
         super.onStop();
@@ -391,13 +481,11 @@ public class NavigationActivity extends FeatureActivity {
 
     @Override
     protected void onDestroy() {
-        cancelLocationRequest();
-
-        if (speechService != null) {
-            speechService.close();
-            speechService = null;
-        }
-
+        handler.removeCallbacksAndMessages(null);
+        location.stop();
+        navigation.close();
+        voice.destroy();
+        speech.close();
         super.onDestroy();
     }
 }
