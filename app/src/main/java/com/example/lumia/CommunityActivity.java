@@ -51,7 +51,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-public class CommunityActivity extends AppCompatActivity {
+public class CommunityActivity extends FeatureActivity {
 
     private Spinner spinnerObstacleType;
     private EditText edtDescription;
@@ -91,7 +91,7 @@ public class CommunityActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_community);
+        showFeature(R.layout.activity_community);
 
         setupActivityLaunchers();
         initViews();
