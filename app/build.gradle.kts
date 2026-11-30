@@ -1,11 +1,22 @@
+import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
+}
+
+val localProps = Properties()
+val localFile = rootProject.file("local.properties")
+if (localFile.exists()) {
+    localFile.inputStream().use { localProps.load(it) }
 }
 
 android {
     namespace = "com.example.lumia"
     compileSdk {
         version = release(37)
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     defaultConfig {
@@ -16,6 +27,8 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "ORS_API_KEY",
+            "\"${localProps.getProperty("ORS_API_KEY", "")}\"")
     }
 
     buildTypes {
@@ -40,4 +53,5 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
+    implementation("com.google.android.gms:play-services-location:21.3.0")
 }
