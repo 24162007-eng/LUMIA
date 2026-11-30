@@ -1,9 +1,11 @@
 package com.example.lumia.activities;
 
 import android.Manifest;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.view.View;
+import android.view.accessibility.AccessibilityManager;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -16,6 +18,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.lifecycle.Lifecycle;
 
 import com.example.lumia.R;
 import com.example.lumia.services.CameraService;
@@ -27,6 +30,7 @@ public class SeeActivity extends AppCompatActivity {
 
     private PreviewView previewView;
     private TextView tvDetectionResult;
+    private TextView tvBenchmarkInfo;
 
     private CameraService cameraService;
     private SpeechService speechService;
@@ -35,6 +39,9 @@ public class SeeActivity extends AppCompatActivity {
 
     private String recognizedText = "";
     private String latestResult = "";
+    private String lastSpokenSummary = "";
+
+    private boolean automaticSpeech = true;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -52,6 +59,7 @@ public class SeeActivity extends AppCompatActivity {
 
         previewView = findViewById(R.id.cameraPreview);
         tvDetectionResult = findViewById(R.id.tvDetectionResult);
+        tvBenchmarkInfo = findViewById(R.id.tvBenchmarkInfo);
 
         cameraService = new CameraService(this);
         speechService = SpeechService.getInstance(this);
@@ -69,15 +77,25 @@ public class SeeActivity extends AppCompatActivity {
         findViewById(R.id.btnReadText).setOnClickListener(view ->
                 readAloud(
                         recognizedText,
-                        "Chưa tìm thấy văn bản để đọc."
+                        getString(R.string.see_no_text)
                 )
         );
 
         findViewById(R.id.btnRepeatRecognition)
                 .setOnClickListener(view -> {
+                    automaticSpeech = false;
+
                     if (!speechService.repeatLast()) {
-                        showMessage("Chưa có nội dung để nghe lại.");
+                        showMessage(
+                                getString(R.string.see_no_speech_history)
+                        );
                     }
+                });
+
+        findViewById(R.id.btnStopSpeech)
+                .setOnClickListener(view -> {
+                    automaticSpeech = false;
+                    speechService.stop();
                 });
 
         requestPermission = registerForActivityResult(
@@ -87,7 +105,9 @@ public class SeeActivity extends AppCompatActivity {
                         startCamera();
                     } else {
                         showMessage(
-                                "Cần cấp quyền camera để nhận diện."
+                                getString(
+                                        R.string.see_camera_permission_required
+                                )
                         );
                         finish();
                     }
@@ -145,6 +165,23 @@ public class SeeActivity extends AppCompatActivity {
         );
     }
 
+    private boolean screenActive() {
+        return !isFinishing()
+                && !isDestroyed()
+                && getLifecycle().getCurrentState()
+                .isAtLeast(Lifecycle.State.STARTED);
+    }
+
+    private boolean touchExplorationEnabled() {
+        AccessibilityManager manager =
+                (AccessibilityManager) getSystemService(
+                        ACCESSIBILITY_SERVICE
+                );
+
+        return manager != null
+                && manager.isTouchExplorationEnabled();
+    }
+
     private void startCamera() {
         tvDetectionResult.setText("Đang khởi động camera…");
 
@@ -157,73 +194,112 @@ public class SeeActivity extends AppCompatActivity {
                     public void onDetectionResults(
                             List<String> labels,
                             List<String> objects,
-                            String text
+                            String text,
+                            long inferenceTimeMs
                     ) {
                         runOnUiThread(() -> {
-                            if (isFinishing() || isDestroyed()) {
+                            if (!screenActive()) {
                                 return;
+                            }
+
+                            boolean debug =
+                                    (getApplicationInfo().flags
+                                            & ApplicationInfo.FLAG_DEBUGGABLE)
+                                            != 0;
+
+                            tvBenchmarkInfo.setVisibility(
+                                    debug ? View.VISIBLE : View.GONE
+                            );
+
+                            if (debug) {
+                                tvBenchmarkInfo.setText(
+                                        getString(
+                                                R.string.benchmark_fmt,
+                                                inferenceTimeMs
+                                        )
+                                );
                             }
 
                             recognizedText = text == null
                                     ? ""
                                     : text.trim();
 
-                            StringBuilder result = new StringBuilder();
-                            StringBuilder reading = new StringBuilder();
+                            StringBuilder display = new StringBuilder();
 
                             appendSection(
-                                    result,
-                                    reading,
+                                    display,
                                     "Xung quanh bạn",
                                     labels,
                                     "Chưa nhận diện được khung cảnh."
                             );
 
-                            result.append("\n");
+                            display.append("\n");
 
                             appendSection(
-                                    result,
-                                    reading,
+                                    display,
                                     "Vật thể",
                                     objects,
                                     "Chưa phát hiện được vật thể."
                             );
 
-                            result.append("\nVăn bản\n");
-
-                            if (recognizedText.isEmpty()) {
-                                result.append(
-                                        "Chưa tìm thấy văn bản."
-                                );
-                            } else {
-                                result.append(recognizedText);
-
-                                reading.append("Văn bản. ")
-                                        .append(recognizedText);
-                            }
-
-                            latestResult = reading.toString().trim();
+                            display.append("\nVăn bản\n")
+                                    .append(
+                                            recognizedText.isEmpty()
+                                                    ? getString(
+                                                    R.string.see_no_text
+                                            )
+                                                    : recognizedText
+                                    );
 
                             tvDetectionResult.setText(
-                                    result.toString()
+                                    display.toString()
                             );
+
+                            String summary = firstLabel(objects);
+
+                            if (summary.isEmpty()) {
+                                summary = firstLabel(labels);
+                            }
+
+                            if (!recognizedText.isEmpty()) {
+                                summary += (
+                                        summary.isEmpty()
+                                                ? "Văn bản: "
+                                                : ". Có văn bản: "
+                                ) + recognizedText;
+                            }
+
+                            latestResult = summary.trim();
+
+                            // Không để giọng tự động chen vào TalkBack
+                            // hoặc nội dung người dùng chủ động bấm đọc.
+                            if (automaticSpeech
+                                    && !touchExplorationEnabled()
+                                    && !latestResult.isEmpty()
+                                    && !latestResult.equals(lastSpokenSummary)
+                                    && !speechService.isSpeaking()) {
+
+                                if (speechService.speak(latestResult)) {
+                                    lastSpokenSummary = latestResult;
+                                }
+                            }
                         });
                     }
 
                     @Override
                     public void onError(String error) {
                         runOnUiThread(() -> {
-                            if (isFinishing() || isDestroyed()) {
+                            if (!screenActive()) {
                                 return;
                             }
 
                             latestResult = "";
                             recognizedText = "";
 
+                            tvBenchmarkInfo.setVisibility(View.GONE);
+
                             tvDetectionResult.setText(
-                                    "Chưa thể nhận diện. "
-                                            + "Hãy kiểm tra quyền camera "
-                                            + "và thử mở lại màn hình."
+                                    R.string.see_camera_error
                             );
                         });
                     }
@@ -233,46 +309,65 @@ public class SeeActivity extends AppCompatActivity {
 
     private void appendSection(
             StringBuilder display,
-            StringBuilder reading,
             String heading,
             List<String> items,
             String emptyMessage
     ) {
         display.append(heading).append("\n");
 
-        boolean hasItems = false;
+        boolean found = false;
 
         if (items != null) {
             for (String item : items) {
                 if (item != null && !item.trim().isEmpty()) {
-                    if (!hasItems) {
-                        reading.append(heading).append(". ");
-                    }
-
                     display.append("• ")
                             .append(item)
                             .append("\n");
 
-                    reading.append(item).append(". ");
-
-                    hasItems = true;
+                    found = true;
                 }
             }
         }
 
-        if (!hasItems) {
+        if (!found) {
             display.append(emptyMessage).append("\n");
         }
     }
 
+    private String firstLabel(List<String> items) {
+        if (items != null) {
+            for (String item : items) {
+                if (item != null && !item.trim().isEmpty()) {
+                    String label = item.split("\\|", 2)[0].trim();
+
+                    label = label.replaceFirst(
+                            "\\s+-\\s+\\d+(?:[.,]\\d+)?%\\s*$",
+                            ""
+                    ).trim();
+
+                    if (!label.isEmpty()) {
+                        return label;
+                    }
+                }
+            }
+        }
+
+        return "";
+    }
+
     private void readAloud(String text, String emptyMessage) {
+        automaticSpeech = false;
+
         if (text == null || text.trim().isEmpty()) {
             showMessage(emptyMessage);
-        } else if (!speechService.speak(text)) {
-            showMessage(
-                    "Chưa phát được giọng đọc. "
-                            + "Hãy kiểm tra cài đặt giọng nói."
-            );
+        } else {
+            speechService.stop();
+
+            if (!speechService.speak(text)) {
+                showMessage(
+                        getString(R.string.see_tts_error)
+                );
+            }
         }
     }
 
@@ -282,6 +377,15 @@ public class SeeActivity extends AppCompatActivity {
                 message,
                 Toast.LENGTH_SHORT
         ).show();
+    }
+
+    @Override
+    protected void onStop() {
+        if (speechService != null) {
+            speechService.stop();
+        }
+
+        super.onStop();
     }
 
     @Override

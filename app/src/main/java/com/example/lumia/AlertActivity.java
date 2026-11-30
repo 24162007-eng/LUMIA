@@ -120,7 +120,8 @@ public class AlertActivity extends FeatureActivity {
 
                     @Override
                     public void onAlertObjectsDetected(
-                            List<AlertObjectInfo> objects
+                            List<AlertObjectInfo> objects,
+                            long inferenceTimeMs
                     ) {
 
                         runOnUiThread(() -> {

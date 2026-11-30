@@ -116,6 +116,13 @@
                         android:text="KẾT QUẢ NHẬN DIỆN" />
 
                     <TextView
+                        android:id="@+id/tvBenchmarkInfo"
+                        style="@style/Widget.Lumia.FeatureCaption"
+                        android:layout_marginTop="8dp"
+                        android:importantForAccessibility="no"
+                        android:visibility="gone" />
+
+                    <TextView
                         android:id="@+id/tvDetectionResult"
                         style="@style/Widget.Lumia.FeatureText"
                         android:layout_marginTop="10dp"
@@ -141,12 +148,36 @@
         android:paddingEnd="20dp"
         android:paddingBottom="16dp">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnCapture"
-            style="@style/Widget.Lumia.FeatureAction"
-            android:text="Nghe kết quả"
-            app:backgroundTint="@color/lumia_primary_dark"
-            app:cornerRadius="20dp" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCapture"
+                style="@style/Widget.Lumia.FeatureAction"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="5dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="Nghe kết quả"
+                app:backgroundTint="@color/lumia_primary_dark"
+                app:cornerRadius="20dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnStopSpeech"
+                style="@style/Widget.Lumia.FeatureDanger"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginStart="5dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="@string/see_stop_speech"
+                app:cornerRadius="20dp" />
+
+        </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
