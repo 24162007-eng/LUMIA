@@ -144,7 +144,6 @@
             </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/alertResultCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
@@ -166,12 +165,30 @@
                         android:text="THÔNG BÁO VẬT CẢN" />
 
                     <TextView
-                        android:id="@+id/alertResultText"
-                        style="@style/Widget.Lumia.FeatureText"
-                        android:layout_marginTop="10dp"
-                        android:minHeight="56dp"
-                        android:text="Chưa có kết quả."
-                        android:textSize="17sp" />
+                        android:id="@+id/tvAlertBenchmark"
+                        style="@style/Widget.Lumia.FeatureCaption"
+                        android:layout_marginTop="8dp"
+                        android:importantForAccessibility="no"
+                        android:visibility="gone" />
+
+                    <LinearLayout
+                        android:id="@+id/alertResultCard"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="vertical"
+                        android:background="@drawable/bg_alert_safe"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:id="@+id/alertResultText"
+                            style="@style/Widget.Lumia.FeatureText"
+                            android:layout_marginTop="10dp"
+                            android:minHeight="56dp"
+                            android:text="Chưa có kết quả."
+                            android:textSize="17sp" />
+
+                    </LinearLayout>
 
                 </LinearLayout>
 

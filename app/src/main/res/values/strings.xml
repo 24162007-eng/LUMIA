@@ -172,4 +172,12 @@
     <string name="go_voice_unavailable">Thiết bị chưa có ứng dụng hỗ trợ nhập giọng nói.</string>
     <string name="community_auth_failed">Chưa xác thực được để truy cập báo cáo. Hãy kiểm tra kết nối mạng rồi thử lại.</string>
 
+    <string name="alert_path_clear">Chưa có cảnh báo vật cản.</string>
+    <string name="alert_left_fmt">Chú ý, có %1$s bên trái</string>
+    <string name="alert_center_fmt">Cẩn thận, có %1$s phía trước</string>
+    <string name="alert_right_fmt">Chú ý, có %1$s bên phải</string>
+    <string name="alert_camera_stopped">Đã dừng camera cảnh báo</string>
+    <string name="alert_camera_started">Camera đang hoạt động, tìm kiếm vật cản…</string>
+    <string name="alert_camera_permission_required">Cần quyền camera để sử dụng tính năng Cảnh báo.</string>
+
 </resources>
