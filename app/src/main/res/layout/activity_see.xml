@@ -8,7 +8,7 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="#F3F8F6"
-    tools:context=".SeeActivity">
+    tools:context=".activities.SeeActivity">
 
     <!-- Toolbar -->
     <LinearLayout
@@ -70,7 +70,7 @@
                     app:implementationMode="compatible" />
             </FrameLayout>
 
-            <!-- Detection result -->
+            <!-- Detection result card -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -80,6 +80,15 @@
                 android:layout_marginTop="12dp"
                 android:minHeight="104dp"
                 android:gravity="center">
+
+                <TextView
+                    android:id="@+id/tvBenchmarkInfo"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="6dp"
+                    android:textColor="#7A8A85"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
 
                 <TextView
                     android:id="@+id/tvDetectionResult"
@@ -93,7 +102,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="12dp" />
 
-            <!-- Capture button -->
+            <!-- Capture / Start button -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCapture"
                 style="@style/Widget.Lumia.FeatureAction"
@@ -103,7 +112,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="12dp" />
 
-            <!-- OCR and repeat recognition -->
+            <!-- Action buttons: OCR, Repeat, Stop -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -114,7 +123,7 @@
                     style="@style/Widget.Lumia.FeatureOutline"
                     android:layout_width="0dp"
                     android:layout_weight="1"
-                    android:layout_marginEnd="8dp"
+                    android:layout_marginEnd="6dp"
                     android:text="@string/home_ocr" />
 
                 <com.google.android.material.button.MaterialButton
@@ -122,7 +131,15 @@
                     style="@style/Widget.Lumia.FeatureOutline"
                     android:layout_width="0dp"
                     android:layout_weight="1"
+                    android:layout_marginEnd="6dp"
                     android:text="@string/see_repeat" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnStopSpeech"
+                    style="@style/Widget.Lumia.FeatureOutline"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="@string/see_stop_speech" />
             </LinearLayout>
 
         </LinearLayout>
