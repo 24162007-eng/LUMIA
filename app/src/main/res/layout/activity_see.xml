@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/featureRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/lumia_background">
+    android:background="@color/lumia_background"
+    tools:context=".activities.SeeActivity">
 
+    <!-- TOOLBAR -->
     <LinearLayout
         android:id="@+id/featureToolbar"
         android:layout_width="match_parent"
@@ -57,6 +60,7 @@
 
     </LinearLayout>
 
+    <!-- MAIN CONTENT -->
     <ScrollView
         android:id="@+id/featureScroll"
         android:layout_width="match_parent"
@@ -75,6 +79,7 @@
                 android:layout_marginBottom="12dp"
                 android:text="Hướng camera vào vật thể hoặc văn bản cần đọc." />
 
+            <!-- CAMERA CARD -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -94,43 +99,42 @@
 
             </com.google.android.material.card.MaterialCardView>
 
-            <com.google.android.material.card.MaterialCardView
+            <!-- DETECTION RESULT CARD -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                app:cardBackgroundColor="@color/lumia_surface"
-                app:cardCornerRadius="22dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/border_color"
-                app:strokeWidth="1dp">
+                android:orientation="vertical"
+                android:background="@drawable/bg_feature_card"
+                android:padding="16dp"
+                android:layout_marginTop="12dp"
+                android:minHeight="104dp"
+                android:gravity="center">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <!-- AI BENCHMARK -->
+                <TextView
+                    android:id="@+id/tvBenchmarkInfo"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="20dp">
+                    android:layout_marginBottom="6dp"
+                    android:textColor="#7A8A85"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
 
-                    <TextView
-                        style="@style/Widget.Lumia.FeatureCaption"
-                        android:accessibilityHeading="true"
-                        android:text="KẾT QUẢ NHẬN DIỆN" />
+                <!-- RECOGNITION RESULT -->
+                <TextView
+                    android:id="@+id/tvDetectionResult"
+                    style="@style/Widget.Lumia.FeatureText"
+                    android:text="@string/see_ready"
+                    android:gravity="center"
+                    android:textAlignment="center" />
 
-                    <TextView
-                        android:id="@+id/tvDetectionResult"
-                        style="@style/Widget.Lumia.FeatureText"
-                        android:layout_marginTop="10dp"
-                        android:minHeight="56dp"
-                        android:text="Chưa có kết quả."
-                        android:textSize="17sp" />
-
-                </LinearLayout>
-
-            </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
 
         </LinearLayout>
 
     </ScrollView>
 
+    <!-- BOTTOM ACTIONS -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -141,6 +145,7 @@
         android:paddingEnd="20dp"
         android:paddingBottom="16dp">
 
+        <!-- CAPTURE / READ SUMMARY -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCapture"
             style="@style/Widget.Lumia.FeatureAction"
@@ -148,6 +153,7 @@
             app:backgroundTint="@color/lumia_primary_dark"
             app:cornerRadius="20dp" />
 
+        <!-- OCR / REPEAT / STOP -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -160,9 +166,9 @@
                 style="@style/Widget.Lumia.FeatureOutline"
                 android:layout_width="0dp"
                 android:layout_weight="1"
-                android:layout_marginEnd="5dp"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
+                android:layout_marginEnd="6dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
                 android:text="@string/home_ocr" />
 
             <com.google.android.material.button.MaterialButton
@@ -170,10 +176,21 @@
                 style="@style/Widget.Lumia.FeatureOutline"
                 android:layout_width="0dp"
                 android:layout_weight="1"
-                android:layout_marginStart="5dp"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
+                android:layout_marginStart="3dp"
+                android:layout_marginEnd="3dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
                 android:text="@string/see_repeat" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnStopSpeech"
+                style="@style/Widget.Lumia.FeatureOutline"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:text="@string/see_stop_speech" />
 
         </LinearLayout>
 
