@@ -1,3 +1,4 @@
+
 package com.example.lumia;
 
 import android.Manifest;
@@ -38,7 +39,6 @@ public class AlertActivity extends FeatureActivity {
 
     private static final int STABLE_FRAMES = 2;
     private static final long ALERT_COOLDOWN = 3500;
-    private static final float CONFIDENCE_THRESHOLD = 0.50f;
 
     private long lastAlertTime = 0;
 
@@ -136,9 +136,12 @@ public class AlertActivity extends FeatureActivity {
                     @Override
                     public void onError(String error) {
 
-                        runOnUiThread(() ->
-                                tvCameraStatus.setText(error)
-                        );
+                        runOnUiThread(() -> {
+
+                            if (alertRunning) {
+                                tvCameraStatus.setText(error);
+                            }
+                        });
                     }
                 }
         );
@@ -157,6 +160,8 @@ public class AlertActivity extends FeatureActivity {
             return;
         }
 
+        // Chọn object có confidence cao nhất.
+        // Không loại object chỉ vì confidence thấp hoặc bằng 0.
         AlertObjectInfo selectedObject = null;
 
         for (AlertObjectInfo object : objects) {
@@ -165,14 +170,11 @@ public class AlertActivity extends FeatureActivity {
                 continue;
             }
 
-            if (object.getConfidence() >= CONFIDENCE_THRESHOLD) {
+            if (selectedObject == null
+                    || object.getConfidence()
+                    > selectedObject.getConfidence()) {
 
-                if (selectedObject == null
-                        || object.getConfidence()
-                        > selectedObject.getConfidence()) {
-
-                    selectedObject = object;
-                }
+                selectedObject = object;
             }
         }
 
@@ -186,6 +188,10 @@ public class AlertActivity extends FeatureActivity {
         }
 
         Rect box = selectedObject.getBoundingBox();
+
+        if (box == null) {
+            return;
+        }
 
         int frameWidth = previewView.getWidth();
 
@@ -213,6 +219,10 @@ public class AlertActivity extends FeatureActivity {
         }
 
         String objectName = selectedObject.getLabel();
+
+        if (objectName == null || objectName.trim().isEmpty()) {
+            objectName = "vật cản";
+        }
 
         tvCameraStatus.setText("Phát hiện: " + objectName);
 

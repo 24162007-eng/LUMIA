@@ -23,8 +23,8 @@ import com.google.mlkit.vision.common.InputImage;
 
 // Image Labeling
 import com.google.mlkit.vision.label.ImageLabel;
-import com.google.mlkit.vision.label.ImageLabeler;
 import com.google.mlkit.vision.label.ImageLabeling;
+import com.google.mlkit.vision.label.ImageLabeler;
 import com.google.mlkit.vision.label.defaults.ImageLabelerOptions;
 
 // Object Detection
@@ -33,7 +33,7 @@ import com.google.mlkit.vision.objects.ObjectDetection;
 import com.google.mlkit.vision.objects.ObjectDetector;
 import com.google.mlkit.vision.objects.defaults.ObjectDetectorOptions;
 
-// Text Recognition (OCR)
+// OCR
 import com.google.mlkit.vision.text.Text;
 import com.google.mlkit.vision.text.TextRecognition;
 import com.google.mlkit.vision.text.TextRecognizer;
@@ -53,11 +53,12 @@ public class CameraService {
     private final Context context;
     private final ExecutorService cameraExecutor;
 
-    // Ba mô hình AI
+    // Các model AI
     private final ImageLabeler imageLabeler;
     private final ObjectDetector objectDetector;
     private final TextRecognizer textRecognizer;
 
+    // Chống xử lý nhiều frame cùng lúc
     private final AtomicBoolean isProcessing =
             new AtomicBoolean(false);
 
@@ -65,22 +66,32 @@ public class CameraService {
     private ImageAnalysis imageAnalysis;
     private Preview preview;
 
-    // Listener dành cho SEE
+    // Listener SEE
     private OnDetectionResultsListener listener;
 
-    // Listener dành riêng cho ALERT
+    // Listener ALERT
     private OnAlertDetectionListener alertListener;
+
+    // Chế độ camera hiện tại
+    private CameraMode cameraMode = CameraMode.NONE;
 
     private long lastDetectionTime = 0;
     private String lastResult = "";
 
     private boolean released = false;
 
+    // Interval giữa các lần phân tích
     private static final long DETECTION_INTERVAL = 700;
 
-// =========================================
-// INTERFACE SEE
-// =========================================
+    private enum CameraMode {
+        NONE,
+        SEE,
+        ALERT
+    }
+
+    // =========================================
+    // INTERFACE SEE
+    // =========================================
 
     public interface OnDetectionResultsListener {
 
@@ -93,9 +104,9 @@ public class CameraService {
         void onError(String error);
     }
 
-// =========================================
-// INTERFACE ALERT
-// =========================================
+    // =========================================
+    // INTERFACE ALERT
+    // =========================================
 
     public interface OnAlertDetectionListener {
 
@@ -106,9 +117,9 @@ public class CameraService {
         void onError(String error);
     }
 
-// =========================================
-// CONSTRUCTOR
-// =========================================
+    // =========================================
+    // CONSTRUCTOR
+    // =========================================
 
     public CameraService(Context context) {
 
@@ -116,12 +127,12 @@ public class CameraService {
 
         cameraExecutor = Executors.newSingleThreadExecutor();
 
-// 1. Image Labeling
+        // Image Labeling
         imageLabeler = ImageLabeling.getClient(
                 ImageLabelerOptions.DEFAULT_OPTIONS
         );
 
-// 2. Object Detection
+        // Object Detection
         ObjectDetectorOptions options =
                 new ObjectDetectorOptions.Builder()
                         .setDetectorMode(
@@ -132,15 +143,15 @@ public class CameraService {
 
         objectDetector = ObjectDetection.getClient(options);
 
-// 3. OCR
+        // OCR
         textRecognizer = TextRecognition.getClient(
                 TextRecognizerOptions.DEFAULT_OPTIONS
         );
     }
 
-// =========================================
-// START CAMERA - DÀNH CHO SEE
-// =========================================
+    // =========================================
+    // START CAMERA - SEE
+    // =========================================
 
     public void startCamera(
             LifecycleOwner lifecycleOwner,
@@ -154,13 +165,59 @@ public class CameraService {
 
         this.listener = listener;
         this.alertListener = null;
+        this.cameraMode = CameraMode.SEE;
+
+        lastResult = "";
+        lastDetectionTime = 0;
+
+        bindCamera(
+                lifecycleOwner,
+                previewView
+        );
+    }
+
+    // =========================================
+    // START CAMERA - ALERT
+    // =========================================
+
+    public void startAlertCamera(
+            LifecycleOwner lifecycleOwner,
+            PreviewView previewView,
+            OnAlertDetectionListener alertListener
+    ) {
+
+        if (released) {
+            return;
+        }
+
+        this.listener = null;
+        this.alertListener = alertListener;
+        this.cameraMode = CameraMode.ALERT;
+
+        lastResult = "";
+        lastDetectionTime = 0;
+
+        bindCamera(
+                lifecycleOwner,
+                previewView
+        );
+    }
+
+    // =========================================
+    // BIND CAMERA
+    // =========================================
+
+    private void bindCamera(
+            LifecycleOwner lifecycleOwner,
+            PreviewView previewView
+    ) {
 
         ListenableFuture<ProcessCameraProvider> future =
                 ProcessCameraProvider.getInstance(context);
 
         future.addListener(() -> {
 
-            if (released || this.listener != listener) {
+            if (released) {
                 return;
             }
 
@@ -168,19 +225,21 @@ public class CameraService {
 
                 cameraProvider = future.get();
 
-// Camera Preview
+                // Preview
                 preview = new Preview.Builder().build();
 
                 preview.setSurfaceProvider(
                         previewView.getSurfaceProvider()
                 );
 
-// Image Analysis
-                imageAnalysis = new ImageAnalysis.Builder()
-                        .setBackpressureStrategy(
-                                ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST
-                        )
-                        .build();
+                // Image Analysis
+                imageAnalysis =
+                        new ImageAnalysis.Builder()
+                                .setBackpressureStrategy(
+                                        ImageAnalysis
+                                                .STRATEGY_KEEP_ONLY_LATEST
+                                )
+                                .build();
 
                 imageAnalysis.setAnalyzer(
                         cameraExecutor,
@@ -220,59 +279,10 @@ public class CameraService {
         }, ContextCompat.getMainExecutor(context));
     }
 
-// =========================================
-// START CAMERA - DÀNH CHO ALERT
-// =========================================
+    // =========================================
+    // ANALYZE IMAGE
+    // =========================================
 
-    public void startAlertCamera(
-            LifecycleOwner lifecycleOwner,
-            PreviewView previewView,
-            OnAlertDetectionListener alertListener
-    ) {
-
-        if (released) {
-            return;
-        }
-
-        this.alertListener = alertListener;
-
-        startCamera(
-                lifecycleOwner,
-                previewView,
-                new OnDetectionResultsListener() {
-
-                    @Override
-                    public void onDetectionResults(
-                            List<String> labels,
-                            List<String> objects,
-                            String recognizedText
-                    ) {
-// ALERT không dùng kết quả tổng hợp SEE.
-                    }
-
-                    @Override
-                    public void onError(String error) {
-
-                        if (CameraService.this.alertListener != null) {
-
-                            CameraService.this.alertListener.onError(
-                                    error
-                            );
-                        }
-                    }
-                }
-        );
-
-// startCamera() reset alertListener.
-// Khôi phục listener ALERT sau khi gọi.
-        this.alertListener = alertListener;
-    }
-
-// =========================================
-// ANALYZE IMAGE
-// =========================================
-
-    @ExperimentalGetImage
     private void analyzeImage(ImageProxy imageProxy) {
 
         if (released ||
@@ -284,7 +294,7 @@ public class CameraService {
 
         long currentTime = System.currentTimeMillis();
 
-// Giới hạn tần suất nhận diện
+        // Giới hạn tần suất xử lý
         if (currentTime - lastDetectionTime
                 < DETECTION_INTERVAL) {
 
@@ -306,240 +316,44 @@ public class CameraService {
 
         try {
 
-// Chuyển ảnh camera thành InputImage
-            InputImage inputImage = InputImage.fromMediaImage(
-                    mediaImage,
-                    imageProxy.getImageInfo().getRotationDegrees()
-            );
-
-// Mô hình 1: Image Labeling
-            Task<List<ImageLabel>> labelingTask =
-                    imageLabeler.process(inputImage);
-
-// Mô hình 2: Object Detection
-            Task<List<DetectedObject>> detectionTask =
-                    objectDetector.process(inputImage);
-
-// Mô hình 3: OCR
-            Task<Text> textTask =
-                    textRecognizer.process(inputImage);
-
-// Chờ cả ba mô hình hoàn tất
-            Tasks.whenAllComplete(
-                    labelingTask,
-                    detectionTask,
-                    textTask
-            ).addOnCompleteListener(task -> {
-
-                try {
-
-                    if (released) {
-                        return;
-                    }
-
-                    List<String> labelResults =
-                            new ArrayList<>();
-
-                    List<String> objectResults =
-                            new ArrayList<>();
-
-                    List<AlertObjectInfo> alertObjectResults =
-                            new ArrayList<>();
-
-                    String recognizedText = "";
-
-// =================================
-// 1. IMAGE LABELING
-// =================================
-
-                    if (labelingTask.isSuccessful()) {
-
-                        List<ImageLabel> labels =
-                                labelingTask.getResult();
-
-                        if (labels != null) {
-
-                            for (ImageLabel label : labels) {
-
-                                if (label.getConfidence() >= 0.60f) {
-
-                                    String result =
-                                            label.getText() + " - "
-                                                    + Math.round(
-                                                    label.getConfidence()
-                                                            * 100
-                                            ) + "%";
-
-                                    labelResults.add(result);
-                                }
-
-                                if (labelResults.size() >= 3) {
-                                    break;
-                                }
-                            }
-                        }
-                    }
-
-// =================================
-// 2. OBJECT DETECTION
-// =================================
-
-                    if (detectionTask.isSuccessful()) {
-
-                        List<DetectedObject> detectedObjects =
-                                detectionTask.getResult();
-
-                        if (detectedObjects != null) {
-
-                            for (DetectedObject object
-                                    : detectedObjects) {
-
-                                Rect box =
-                                        object.getBoundingBox();
-
-                                String objectName =
-                                        "Chưa phân loại";
-
-                                float objectConfidence = 0f;
-
-                                String confidenceText = "";
-
-// Lấy nhãn object
-                                if (!object.getLabels().isEmpty()) {
-
-                                    DetectedObject.Label label =
-                                            object.getLabels().get(0);
-
-                                    objectName = label.getText();
-
-                                    objectConfidence =
-                                            label.getConfidence();
-
-                                    confidenceText = " - "
-                                            + Math.round(
-                                            objectConfidence * 100
-                                    ) + "%";
-                                }
-
-// Kết quả hiển thị cho SEE
-                                String result =
-                                        objectName + confidenceText
-                                                + " | Vị trí: ("
-                                                + box.left + ", "
-                                                + box.top + ") - ("
-                                                + box.right + ", "
-                                                + box.bottom + ")";
-
-                                objectResults.add(result);
-
-// Dữ liệu riêng cho ALERT
-                                alertObjectResults.add(
-                                        new AlertObjectInfo(
-                                                box,
-                                                objectName,
-                                                objectConfidence
-                                        )
-                                );
-                            }
-                        }
-                    }
-
-// =================================
-// 3. TEXT RECOGNITION (OCR)
-// =================================
-
-                    if (textTask.isSuccessful()) {
-
-                        Text textResult =
-                                textTask.getResult();
-
-                        if (textResult != null) {
-
-                            recognizedText =
-                                    textResult.getText().trim();
-                        }
-                    }
-
-// =================================
-// 4. KIỂM TRA LỖI
-// =================================
-
-                    if (!labelingTask.isSuccessful()) {
-
-                        notifyError(
-                                "Image Labeling lỗi: "
-                                        + labelingTask.getException()
-                        );
-
-                    } else if (!detectionTask.isSuccessful()) {
-
-                        notifyError(
-                                "Object Detection lỗi: "
-                                        + detectionTask.getException()
-                        );
-
-                    } else if (!textTask.isSuccessful()) {
-
-                        notifyError(
-                                "Text Recognition lỗi: "
-                                        + textTask.getException()
-                        );
-
-                    } else {
-
-// =================================
-// 5. CALLBACK ALERT
-// =================================
-
-                        if (alertListener != null) {
-
-                            alertListener.onAlertObjectsDetected(
-                                    new ArrayList<>(
-                                            alertObjectResults
-                                    )
-                            );
-                        }
-
-// =================================
-// 6. CALLBACK SEE
-// =================================
-
-                        String currentResult =
-                                labelResults.toString()
-                                        + objectResults.toString()
-                                        + recognizedText;
-
-// Chỉ gửi SEE khi kết quả thay đổi
-                        if (!currentResult.equals(lastResult)) {
-
-                            lastResult = currentResult;
-
-                            if (listener != null) {
-
-                                listener.onDetectionResults(
-                                        labelResults,
-                                        objectResults,
-                                        recognizedText
-                                );
-                            }
-                        }
-                    }
-
-                } catch (Exception e) {
-
-                    notifyError(
-                            "Lỗi xử lý kết quả nhận diện: "
-                                    + e.getMessage()
+            InputImage inputImage =
+                    InputImage.fromMediaImage(
+                            mediaImage,
+                            imageProxy.getImageInfo()
+                                    .getRotationDegrees()
                     );
 
-                } finally {
+            // =================================
+            // ALERT: CHỈ OBJECT DETECTION
+            // =================================
 
-// Đóng frame
-                    imageProxy.close();
+            if (cameraMode == CameraMode.ALERT) {
 
-                    isProcessing.set(false);
-                }
-            });
+                analyzeAlert(
+                        inputImage,
+                        imageProxy
+                );
+
+                return;
+            }
+
+            // =================================
+            // SEE: 3 MODEL
+            // =================================
+
+            if (cameraMode == CameraMode.SEE) {
+
+                analyzeSee(
+                        inputImage,
+                        imageProxy
+                );
+
+                return;
+            }
+
+            // Không có mode
+            imageProxy.close();
+            isProcessing.set(false);
 
         } catch (Exception e) {
 
@@ -553,21 +367,353 @@ public class CameraService {
         }
     }
 
-// =========================================
-// NOTIFY ERROR
-// =========================================
+    // =========================================
+    // ANALYZE ALERT
+    // CHỈ OBJECT DETECTION
+    // =========================================
+
+    private void analyzeAlert(
+            InputImage inputImage,
+            ImageProxy imageProxy
+    ) {
+
+        Task<List<DetectedObject>> detectionTask =
+                objectDetector.process(inputImage);
+
+        detectionTask.addOnCompleteListener(task -> {
+
+            try {
+
+                if (released) {
+                    return;
+                }
+
+                if (!task.isSuccessful()) {
+
+                    notifyAlertError(
+                            "Object Detection lỗi: "
+                                    + task.getException()
+                    );
+
+                    return;
+                }
+
+                List<DetectedObject> detectedObjects =
+                        task.getResult();
+
+                List<AlertObjectInfo> alertResults =
+                        new ArrayList<>();
+
+                if (detectedObjects != null) {
+
+                    for (DetectedObject object
+                            : detectedObjects) {
+
+                        Rect box =
+                                object.getBoundingBox();
+
+                        String objectName =
+                                "Chưa phân loại";
+
+                        float confidence = 0f;
+
+                        if (!object.getLabels().isEmpty()) {
+
+                            DetectedObject.Label label =
+                                    object.getLabels().get(0);
+
+                            objectName = label.getText();
+
+                            confidence =
+                                    label.getConfidence();
+                        }
+
+                        alertResults.add(
+                                new AlertObjectInfo(
+                                        box,
+                                        objectName,
+                                        confidence
+                                )
+                        );
+                    }
+                }
+
+                // Callback ALERT
+                if (alertListener != null
+                        && cameraMode == CameraMode.ALERT) {
+
+                    alertListener.onAlertObjectsDetected(
+                            new ArrayList<>(alertResults)
+                    );
+                }
+
+            } catch (Exception e) {
+
+                notifyAlertError(
+                        "Lỗi xử lý ALERT: "
+                                + e.getMessage()
+                );
+
+            } finally {
+
+                imageProxy.close();
+                isProcessing.set(false);
+            }
+        });
+    }
+
+    // =========================================
+    // ANALYZE SEE
+    // 3 MODEL
+    // =========================================
+
+    private void analyzeSee(
+            InputImage inputImage,
+            ImageProxy imageProxy
+    ) {
+
+        // Model 1: Image Labeling
+        Task<List<ImageLabel>> labelingTask =
+                imageLabeler.process(inputImage);
+
+        // Model 2: Object Detection
+        Task<List<DetectedObject>> detectionTask =
+                objectDetector.process(inputImage);
+
+        // Model 3: OCR
+        Task<Text> textTask =
+                textRecognizer.process(inputImage);
+
+        Tasks.whenAllComplete(
+                labelingTask,
+                detectionTask,
+                textTask
+        ).addOnCompleteListener(task -> {
+
+            try {
+
+                if (released) {
+                    return;
+                }
+
+                // =================================
+                // IMAGE LABELING
+                // =================================
+
+                List<String> labelResults =
+                        new ArrayList<>();
+
+                if (labelingTask.isSuccessful()) {
+
+                    List<ImageLabel> labels =
+                            labelingTask.getResult();
+
+                    if (labels != null) {
+
+                        for (ImageLabel label : labels) {
+
+                            if (label.getConfidence()
+                                    >= 0.60f) {
+
+                                labelResults.add(
+                                        label.getText()
+                                                + " - "
+                                                + Math.round(
+                                                label.getConfidence()
+                                                        * 100
+                                        ) + "%"
+                                );
+                            }
+
+                            if (labelResults.size() >= 3) {
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                // =================================
+                // OBJECT DETECTION
+                // =================================
+
+                List<String> objectResults =
+                        new ArrayList<>();
+
+                if (detectionTask.isSuccessful()) {
+
+                    List<DetectedObject> detectedObjects =
+                            detectionTask.getResult();
+
+                    if (detectedObjects != null) {
+
+                        for (DetectedObject object
+                                : detectedObjects) {
+
+                            Rect box =
+                                    object.getBoundingBox();
+
+                            String objectName =
+                                    "Chưa phân loại";
+
+                            float confidence = 0f;
+
+                            String confidenceText = "";
+
+                            if (!object.getLabels().isEmpty()) {
+
+                                DetectedObject.Label label =
+                                        object.getLabels().get(0);
+
+                                objectName =
+                                        label.getText();
+
+                                confidence =
+                                        label.getConfidence();
+
+                                confidenceText =
+                                        " - "
+                                                + Math.round(
+                                                confidence * 100
+                                        ) + "%";
+                            }
+
+                            String result =
+                                    objectName
+                                            + confidenceText
+                                            + " | Vị trí: ("
+                                            + box.left + ", "
+                                            + box.top + ") - ("
+                                            + box.right + ", "
+                                            + box.bottom + ")";
+
+                            objectResults.add(result);
+                        }
+                    }
+                }
+
+                // =================================
+                // OCR
+                // =================================
+
+                String recognizedText = "";
+
+                if (textTask.isSuccessful()) {
+
+                    Text textResult =
+                            textTask.getResult();
+
+                    if (textResult != null) {
+
+                        recognizedText =
+                                textResult.getText().trim();
+                    }
+                }
+
+                // =================================
+                // KIỂM TRA LỖI
+                // =================================
+
+                if (!labelingTask.isSuccessful()) {
+
+                    notifyError(
+                            "Image Labeling lỗi: "
+                                    + labelingTask.getException()
+                    );
+
+                    return;
+                }
+
+                if (!detectionTask.isSuccessful()) {
+
+                    notifyError(
+                            "Object Detection lỗi: "
+                                    + detectionTask.getException()
+                    );
+
+                    return;
+                }
+
+                if (!textTask.isSuccessful()) {
+
+                    notifyError(
+                            "Text Recognition lỗi: "
+                                    + textTask.getException()
+                    );
+
+                    return;
+                }
+
+                // =================================
+                // CALLBACK SEE
+                // =================================
+
+                String currentResult =
+                        labelResults.toString()
+                                + objectResults.toString()
+                                + recognizedText;
+
+                // Chỉ callback khi kết quả thay đổi
+                if (!currentResult.equals(lastResult)) {
+
+                    lastResult = currentResult;
+
+                    if (listener != null
+                            && cameraMode == CameraMode.SEE) {
+
+                        listener.onDetectionResults(
+                                new ArrayList<>(labelResults),
+                                new ArrayList<>(objectResults),
+                                recognizedText
+                        );
+                    }
+                }
+
+            } catch (Exception e) {
+
+                notifyError(
+                        "Lỗi xử lý kết quả nhận diện: "
+                                + e.getMessage()
+                );
+
+            } finally {
+
+                imageProxy.close();
+                isProcessing.set(false);
+            }
+        });
+    }
+
+    // =========================================
+    // NOTIFY ERROR - SEE
+    // =========================================
 
     private void notifyError(String error) {
 
-        if (listener != null && !released) {
+        if (listener != null
+                && !released
+                && cameraMode == CameraMode.SEE) {
 
             listener.onError(error);
         }
     }
 
-// =========================================
-// STOP CAMERA
-// =========================================
+    // =========================================
+    // NOTIFY ERROR - ALERT
+    // =========================================
+
+    private void notifyAlertError(String error) {
+
+        if (alertListener != null
+                && !released
+                && cameraMode == CameraMode.ALERT) {
+
+            alertListener.onError(error);
+        }
+    }
+
+    // =========================================
+    // STOP CAMERA
+    // =========================================
 
     public void stopCamera() {
 
@@ -584,13 +730,18 @@ public class CameraService {
         }
 
         preview = null;
+
         listener = null;
         alertListener = null;
+
+        cameraMode = CameraMode.NONE;
+
+        lastResult = "";
     }
 
-// =========================================
-// RELEASE RESOURCES
-// =========================================
+    // =========================================
+    // RELEASE RESOURCES
+    // =========================================
 
     public void release() {
 
