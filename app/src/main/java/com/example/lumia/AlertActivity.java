@@ -195,7 +195,11 @@ public class AlertActivity extends FeatureActivity {
 
                     @Override
                     public void onError(String error) {
-                        runOnUiThread(() -> tvCameraStatus.setText(error));
+                        runOnUiThread(() -> {
+                            if (alertRunning) {
+                                tvCameraStatus.setText(error);
+                            }
+                        });
                     }
                 }
         );
@@ -210,6 +214,7 @@ public class AlertActivity extends FeatureActivity {
             return;
         }
 
+        // Chọn object có confidence cao nhất trong các object đủ ngưỡng.
         AlertObjectInfo selectedObject = null;
 
         for (AlertObjectInfo object : objects) {
@@ -234,6 +239,11 @@ public class AlertActivity extends FeatureActivity {
         }
 
         Rect box = selectedObject.getBoundingBox();
+
+        if (box == null) {
+            return;
+        }
+
         int frameWidth = previewView.getWidth();
 
         if (frameWidth <= 0) {
@@ -259,7 +269,12 @@ public class AlertActivity extends FeatureActivity {
         }
 
         String objectName = selectedObject.getLabel();
-        tvCameraStatus.setText(objectName);
+
+        if (objectName == null || objectName.trim().isEmpty()) {
+            objectName = "vật cản";
+        }
+
+        tvCameraStatus.setText("Phát hiện: " + objectName);
 
         if (stableCount < STABLE_FRAMES) {
             return;
