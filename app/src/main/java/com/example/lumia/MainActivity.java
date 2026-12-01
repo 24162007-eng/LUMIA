@@ -1,4 +1,3 @@
-
 package com.example.lumia;
 
 import android.Manifest;
@@ -87,7 +86,7 @@ public class MainActivity extends AppCompatActivity {
                 )
         );
 
-        // Mở màn camera có chức năng nhận diện văn bản
+        // Nút nhận diện văn bản OCR
         findViewById(R.id.btnOcr).setOnClickListener(view ->
                 startActivity(
                         new Intent(
@@ -111,7 +110,7 @@ public class MainActivity extends AppCompatActivity {
                 )
         );
 
-        // Mở màn hình tạo và xem báo cáo vật cản
+        // Nút Báo cáo vật cản
         findViewById(R.id.btnReport).setOnClickListener(view ->
                 startActivity(
                         new Intent(this, CommunityActivity.class)
@@ -146,18 +145,28 @@ public class MainActivity extends AppCompatActivity {
                 );
             }
         });
-    }
 
-    // Hiển thị thông báo cho tính năng chưa hoàn thiện
-    private void showPendingMessage(int buttonId) {
+        // Nút microphone
+        findViewById(R.id.btnMic).setOnClickListener(view -> {
 
-        findViewById(buttonId).setOnClickListener(view ->
-                Toast.makeText(
+            if (ContextCompat.checkSelfPermission(
+                    this,
+                    Manifest.permission.RECORD_AUDIO
+            ) == PackageManager.PERMISSION_GRANTED) {
+
+                voice.startListening();
+
+            } else {
+
+                ActivityCompat.requestPermissions(
                         this,
-                        R.string.feature_pending,
-                        Toast.LENGTH_SHORT
-                ).show()
-        );
+                        new String[]{
+                                Manifest.permission.RECORD_AUDIO
+                        },
+                        REQ_AUDIO
+                );
+            }
+        });
     }
 
     // Xử lý kết quả cấp quyền microphone
@@ -196,5 +205,17 @@ public class MainActivity extends AppCompatActivity {
             speech.close();
             speech = null;
         }
+    }
+
+    // Hiển thị thông báo cho tính năng chưa hoàn thiện
+    private void showPendingMessage(int buttonId) {
+
+        findViewById(buttonId).setOnClickListener(view ->
+                Toast.makeText(
+                        this,
+                        R.string.feature_pending,
+                        Toast.LENGTH_SHORT
+                ).show()
+        );
     }
 }
