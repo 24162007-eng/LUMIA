@@ -107,23 +107,32 @@
                 android:background="@drawable/bg_feature_card"
                 android:padding="16dp"
                 android:layout_marginTop="12dp"
-                android:minHeight="104dp"
-                android:gravity="center">
+                android:minHeight="104dp">
+
+                <TextView
+                    style="@style/Widget.Lumia.FeatureCaption"
+                    android:accessibilityHeading="true"
+                    android:text="KẾT QUẢ NHẬN DIỆN" />
 
                 <!-- AI BENCHMARK -->
                 <TextView
                     android:id="@+id/tvBenchmarkInfo"
+                    style="@style/Widget.Lumia.FeatureCaption"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
                     android:layout_marginBottom="6dp"
                     android:textColor="#7A8A85"
                     android:textSize="12sp"
+                    android:importantForAccessibility="no"
                     android:visibility="gone" />
 
                 <!-- RECOGNITION RESULT -->
                 <TextView
                     android:id="@+id/tvDetectionResult"
                     style="@style/Widget.Lumia.FeatureText"
+                    android:layout_marginTop="10dp"
+                    android:minHeight="56dp"
                     android:text="@string/see_ready"
                     android:gravity="center"
                     android:textAlignment="center" />

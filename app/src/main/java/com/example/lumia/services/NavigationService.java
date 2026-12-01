@@ -241,4 +241,8 @@ public class NavigationService {
     }
 
     private void fail(Callback cb, String msg) { main.post(() -> cb.onError(msg)); }
+    public void close() {
+        io.shutdownNow();
+        main.removeCallbacksAndMessages(null);
+    }
 }

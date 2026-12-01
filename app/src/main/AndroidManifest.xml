@@ -1,17 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Voice -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-
-    <!-- GO: vị trí + mạng -->
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Internet -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Camera -->
     <uses-permission android:name="android.permission.CAMERA" />
+
+    <!-- Voice -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- GO: vị trí -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <!-- Vibration -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- Các tính năng phần cứng không bắt buộc -->
     <uses-feature
@@ -70,7 +74,8 @@
 
         <activity
             android:name=".NavigationActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".CommunityActivity"
@@ -89,5 +94,4 @@
         </activity>
 
     </application>
-
 </manifest>
