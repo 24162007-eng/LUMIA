@@ -259,4 +259,5 @@
                 android:text="@string/alert_stop" />
         </LinearLayout>
     </LinearLayout>
+
 </LinearLayout>

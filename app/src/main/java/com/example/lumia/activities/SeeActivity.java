@@ -1,3 +1,4 @@
+
 package com.example.lumia.activities;
 
 import android.Manifest;
@@ -64,23 +65,29 @@ public class SeeActivity extends AppCompatActivity {
         cameraService = new CameraService(this);
         speechService = SpeechService.getInstance(this);
 
+        // Nút đóng màn hình SEE
         findViewById(R.id.btnCloseCamera)
                 .setOnClickListener(view -> finish());
 
-        findViewById(R.id.btnCapture).setOnClickListener(view ->
-                readAloud(
-                        latestResult,
-                        "Chưa có kết quả để đọc."
-                )
-        );
+        // Nút đọc kết quả nhận diện tổng hợp
+        findViewById(R.id.btnCapture)
+                .setOnClickListener(view ->
+                        readAloud(
+                                latestResult,
+                                "Chưa có kết quả để đọc."
+                        )
+                );
 
-        findViewById(R.id.btnReadText).setOnClickListener(view ->
-                readAloud(
-                        recognizedText,
-                        getString(R.string.see_no_text)
-                )
-        );
+        // Nút đọc văn bản OCR
+        findViewById(R.id.btnReadText)
+                .setOnClickListener(view ->
+                        readAloud(
+                                recognizedText,
+                                getString(R.string.see_no_text)
+                        )
+                );
 
+        // Nút nghe lại
         findViewById(R.id.btnRepeatRecognition)
                 .setOnClickListener(view -> {
                     automaticSpeech = false;
@@ -92,12 +99,17 @@ public class SeeActivity extends AppCompatActivity {
                     }
                 });
 
+        // Nút dừng đọc
         findViewById(R.id.btnStopSpeech)
                 .setOnClickListener(view -> {
                     automaticSpeech = false;
-                    speechService.stop();
+
+                    if (speechService != null) {
+                        speechService.stop();
+                    }
                 });
 
+        // Xử lý yêu cầu quyền camera
         requestPermission = registerForActivityResult(
                 new ActivityResultContracts.RequestPermission(),
                 granted -> {
@@ -114,16 +126,26 @@ public class SeeActivity extends AppCompatActivity {
                 }
         );
 
+        checkCameraPermission();
+    }
+
+    // Kiểm tra quyền camera
+    private void checkCameraPermission() {
         if (ContextCompat.checkSelfPermission(
                 this,
                 Manifest.permission.CAMERA
         ) == PackageManager.PERMISSION_GRANTED) {
+
             startCamera();
+
         } else {
-            requestPermission.launch(Manifest.permission.CAMERA);
+            requestPermission.launch(
+                    Manifest.permission.CAMERA
+            );
         }
     }
 
+    // Xử lý vùng hiển thị an toàn trên màn hình
     private void applySafeInsets() {
         View toolbar = findViewById(R.id.featureToolbar);
 
@@ -133,6 +155,7 @@ public class SeeActivity extends AppCompatActivity {
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.featureRoot),
                 (view, insets) -> {
+
                     Insets safe = insets.getInsets(
                             WindowInsetsCompat.Type.systemBars()
                                     | WindowInsetsCompat.Type.displayCutout()
@@ -165,6 +188,7 @@ public class SeeActivity extends AppCompatActivity {
         );
     }
 
+    // Kiểm tra Activity còn hoạt động hay không
     private boolean screenActive() {
         return !isFinishing()
                 && !isDestroyed()
@@ -172,6 +196,7 @@ public class SeeActivity extends AppCompatActivity {
                 .isAtLeast(Lifecycle.State.STARTED);
     }
 
+    // Kiểm tra TalkBack có đang bật hay không
     private boolean touchExplorationEnabled() {
         AccessibilityManager manager =
                 (AccessibilityManager) getSystemService(
@@ -182,8 +207,11 @@ public class SeeActivity extends AppCompatActivity {
                 && manager.isTouchExplorationEnabled();
     }
 
+    // Khởi động camera và các mô hình AI
     private void startCamera() {
-        tvDetectionResult.setText("Đang khởi động camera…");
+        tvDetectionResult.setText(
+                getString(R.string.see_starting)
+        );
 
         cameraService.startCamera(
                 this,
@@ -225,9 +253,13 @@ public class SeeActivity extends AppCompatActivity {
                                     : text.trim();
 
                             StringBuilder display = new StringBuilder();
+                            StringBuilder spokenSummary =
+                                    new StringBuilder();
 
+                            // IMAGE LABELING
                             appendSection(
                                     display,
+                                    spokenSummary,
                                     "Xung quanh bạn",
                                     labels,
                                     "Chưa nhận diện được khung cảnh."
@@ -235,52 +267,58 @@ public class SeeActivity extends AppCompatActivity {
 
                             display.append("\n");
 
+                            // OBJECT DETECTION
                             appendSection(
                                     display,
+                                    spokenSummary,
                                     "Vật thể",
                                     objects,
                                     "Chưa phát hiện được vật thể."
                             );
 
-                            display.append("\nVăn bản\n")
-                                    .append(
-                                            recognizedText.isEmpty()
-                                                    ? getString(
-                                                    R.string.see_no_text
-                                            )
-                                                    : recognizedText
-                                    );
+                            display.append("\nVăn bản (OCR)\n");
 
+                            // TEXT RECOGNITION
+                            if (recognizedText.isEmpty()) {
+                                display.append(
+                                        getString(R.string.see_no_text)
+                                ).append("\n");
+                            } else {
+                                display.append(recognizedText)
+                                        .append("\n");
+
+                                if (spokenSummary.length() > 0) {
+                                    spokenSummary.append(
+                                            ". Có văn bản: "
+                                    ).append(recognizedText);
+                                } else {
+                                    spokenSummary.append(
+                                            "Văn bản: "
+                                    ).append(recognizedText);
+                                }
+                            }
+
+                            // Hiển thị kết quả
                             tvDetectionResult.setText(
                                     display.toString()
                             );
 
-                            String summary = firstLabel(objects);
+                            // Lưu kết quả dùng cho nút Capture
+                            latestResult =
+                                    spokenSummary.toString().trim();
 
-                            if (summary.isEmpty()) {
-                                summary = firstLabel(labels);
-                            }
+                            // TTS tự đọc kết quả mới,
+                            // tránh đọc lại cùng nội dung
+                            String toSpeak = latestResult;
 
-                            if (!recognizedText.isEmpty()) {
-                                summary += (
-                                        summary.isEmpty()
-                                                ? "Văn bản: "
-                                                : ". Có văn bản: "
-                                ) + recognizedText;
-                            }
-
-                            latestResult = summary.trim();
-
-                            // Không để giọng tự động chen vào TalkBack
-                            // hoặc nội dung người dùng chủ động bấm đọc.
                             if (automaticSpeech
                                     && !touchExplorationEnabled()
-                                    && !latestResult.isEmpty()
-                                    && !latestResult.equals(lastSpokenSummary)
+                                    && !toSpeak.isEmpty()
+                                    && !toSpeak.equals(lastSpokenSummary)
                                     && !speechService.isSpeaking()) {
 
-                                if (speechService.speak(latestResult)) {
-                                    lastSpokenSummary = latestResult;
+                                if (speechService.speak(toSpeak)) {
+                                    lastSpokenSummary = toSpeak;
                                 }
                             }
                         });
@@ -299,7 +337,11 @@ public class SeeActivity extends AppCompatActivity {
                             tvBenchmarkInfo.setVisibility(View.GONE);
 
                             tvDetectionResult.setText(
-                                    R.string.see_camera_error
+                                    error == null
+                                            ? getString(
+                                                    R.string.see_camera_error
+                                            )
+                                            : error
                             );
                         });
                     }
@@ -307,8 +349,10 @@ public class SeeActivity extends AppCompatActivity {
         );
     }
 
+    // Thêm từng phần kết quả vào giao diện và nội dung đọc
     private void appendSection(
             StringBuilder display,
+            StringBuilder spokenSummary,
             String heading,
             List<String> items,
             String emptyMessage
@@ -320,9 +364,22 @@ public class SeeActivity extends AppCompatActivity {
         if (items != null) {
             for (String item : items) {
                 if (item != null && !item.trim().isEmpty()) {
+
                     display.append("• ")
                             .append(item)
                             .append("\n");
+
+                    // Loại bỏ confidence nếu có
+                    String cleanItem =
+                            item.split("\\|")[0].trim();
+
+                    if (!cleanItem.isEmpty()) {
+                        if (spokenSummary.length() > 0) {
+                            spokenSummary.append(". ");
+                        }
+
+                        spokenSummary.append(cleanItem);
+                    }
 
                     found = true;
                 }
@@ -330,10 +387,12 @@ public class SeeActivity extends AppCompatActivity {
         }
 
         if (!found) {
-            display.append(emptyMessage).append("\n");
+            display.append(emptyMessage)
+                    .append("\n");
         }
     }
 
+    // Lấy nhãn đầu tiên
     private String firstLabel(List<String> items) {
         if (items != null) {
             for (String item : items) {
@@ -355,7 +414,11 @@ public class SeeActivity extends AppCompatActivity {
         return "";
     }
 
-    private void readAloud(String text, String emptyMessage) {
+    // Đọc nội dung bằng TTS
+    private void readAloud(
+            String text,
+            String emptyMessage
+    ) {
         automaticSpeech = false;
 
         if (text == null || text.trim().isEmpty()) {
@@ -371,6 +434,7 @@ public class SeeActivity extends AppCompatActivity {
         }
     }
 
+    // Hiển thị thông báo
     private void showMessage(String message) {
         Toast.makeText(
                 this,
@@ -396,7 +460,7 @@ public class SeeActivity extends AppCompatActivity {
         }
 
         if (speechService != null) {
-            speechService.close();
+            speechService.stop();
             speechService = null;
         }
 

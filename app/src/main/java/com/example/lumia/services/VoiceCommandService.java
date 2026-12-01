@@ -1,3 +1,4 @@
+
 package com.example.lumia.services;
 
 import android.Manifest;
@@ -50,18 +51,19 @@ public class VoiceCommandService {
         this.callback = callback;
     }
 
-    // Các hàm điều khiển nhận giọng nói được gọi trên luồng chính.
+    // Bắt đầu nghe lệnh giọng nói
     public void startListening() {
         beginListening(null);
     }
 
-    // Trả nguyên câu nói, không xử lý tên địa điểm như câu lệnh.
+    // Nhận câu nói nguyên văn, dùng cho nhập điểm đến
     public void listenForText(TextCallback callback) {
         if (callback != null) {
             beginListening(callback);
         }
     }
 
+    // Bắt đầu một phiên nhận diện giọng nói
     private void beginListening(TextCallback destinationCallback) {
         if (closed) {
             if (destinationCallback != null) {
@@ -73,6 +75,7 @@ public class VoiceCommandService {
         cancel();
         textCallback = destinationCallback;
 
+        // Kiểm tra quyền microphone
         if (ContextCompat.checkSelfPermission(
                 context,
                 Manifest.permission.RECORD_AUDIO
@@ -81,6 +84,7 @@ public class VoiceCommandService {
             return;
         }
 
+        // Kiểm tra thiết bị có hỗ trợ nhận diện giọng nói
         if (!SpeechRecognizer.isRecognitionAvailable(context)) {
             fail("Thiết bị chưa có dịch vụ nhận diện giọng nói.");
             return;
@@ -130,7 +134,7 @@ public class VoiceCommandService {
         }
     }
 
-    // Hủy phiên nghe, giữ SpeechService để có thể dùng tiếp.
+    // Hủy phiên nghe hiện tại
     public void cancel() {
         sessionId++;
         listening = false;
@@ -138,6 +142,7 @@ public class VoiceCommandService {
         releaseRecognizer();
     }
 
+    // Giải phóng SpeechRecognizer
     private void releaseRecognizer() {
         if (recognizer != null) {
             SpeechRecognizer previous = recognizer;
@@ -151,19 +156,15 @@ public class VoiceCommandService {
         }
     }
 
-    // Chỉ gọi khi màn hình sở hữu dịch vụ được giải phóng.
+    // Giải phóng dịch vụ khi không còn sử dụng
     public void destroy() {
         if (!closed) {
             closed = true;
-
-            try {
-                cancel();
-            } finally {
-                speech.close();
-            }
+            cancel();
         }
     }
 
+    // Xử lý lỗi nhận diện
     private void fail(String message) {
         listening = false;
 
@@ -177,6 +178,7 @@ public class VoiceCommandService {
         }
     }
 
+    // Chuyển tiếng Việt có dấu thành không dấu
     private static String normalize(String input) {
         String value = Normalizer.normalize(
                 input.toLowerCase(Locale.forLanguageTag("vi-VN")),
@@ -188,6 +190,7 @@ public class VoiceCommandService {
                 .replace('đ', 'd');
     }
 
+    // Kiểm tra câu có chứa từ khóa hay không
     private static boolean has(String text, String... keywords) {
         for (String keyword : keywords) {
             if (text.contains(keyword)) {
@@ -198,30 +201,39 @@ public class VoiceCommandService {
         return false;
     }
 
+    // Xử lý câu lệnh người dùng
     private boolean handle(String heard) {
         String text = " " + normalize(heard) + " ";
 
+        // Đọc lại
         if (has(text, "doc lai", "lap lai")) {
             speech.repeatLast();
 
-        } else if (has(text, " dung ", " im ", "im lang")) {
+        // Dừng giọng đọc
+        } else if (has(text, " dung ", "dung lai", " im ", "im lang")) {
             speech.stop();
 
+        // Đọc văn bản OCR
         } else if (has(text, "doc giup", "doc chu", "doc van ban")) {
             open(SeeActivity.class, "ocr");
 
-        } else if (has(text, "nhin", "camera", "xung quanh")) {
+        // Nhận diện vật thể / nhìn xung quanh
+        } else if (has(text, "nhin giup", "nhin", "camera", "xung quanh")) {
             open(SeeActivity.class, "detect");
 
+        // Cộng đồng / báo cáo
         } else if (has(text, "cong dong", "bao cao")) {
             open(CommunityActivity.class, null);
 
+        // Cảnh báo vật cản
         } else if (has(text, "canh bao", "vat can")) {
             open(AlertActivity.class, null);
 
+        // Dẫn đường
         } else if (has(text, "dan duong", "chi duong")) {
             open(NavigationActivity.class, null);
 
+        // Cài đặt
         } else if (has(text, "cai dat")) {
             open(SettingsActivity.class, null);
 
@@ -232,8 +244,11 @@ public class VoiceCommandService {
         return true;
     }
 
+    // Mở Activity
     private void open(Class<?> activityClass, String mode) {
         try {
+            speech.speak("Đang mở");
+
             Intent intent = new Intent(context, activityClass);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
 
@@ -254,9 +269,11 @@ public class VoiceCommandService {
         }
     }
 
+    // Tạo listener nhận diện giọng nói
     private RecognitionListener createListener(long requestId) {
         return new RecognitionListener() {
 
+            // Kiểm tra phiên nghe còn hợp lệ
             private boolean isCurrent() {
                 return !closed
                         && listening
@@ -274,8 +291,8 @@ public class VoiceCommandService {
                 ArrayList<String> matches = results == null
                         ? null
                         : results.getStringArrayList(
-                        SpeechRecognizer.RESULTS_RECOGNITION
-                );
+                                SpeechRecognizer.RESULTS_RECOGNITION
+                        );
 
                 String first = "";
 
@@ -288,10 +305,10 @@ public class VoiceCommandService {
                     }
                 }
 
+                // Chế độ nhập điểm đến: trả nguyên câu nói
                 TextCallback target = textCallback;
                 textCallback = null;
 
-                // Chế độ nhập điểm đến: trả nguyên văn.
                 if (target != null) {
                     if (first.isEmpty()) {
                         target.onFail();
@@ -301,6 +318,7 @@ public class VoiceCommandService {
                     return;
                 }
 
+                // Không nhận được nội dung
                 if (first.isEmpty()) {
                     speech.speak(
                             "Mình chưa nghe rõ, bạn nói lại nhé."
@@ -308,7 +326,7 @@ public class VoiceCommandService {
                     return;
                 }
 
-                // Chế độ câu lệnh: thử các kết quả nhận diện.
+                // Thử các kết quả nhận diện để tìm câu lệnh phù hợp
                 for (String match : matches) {
                     if (match != null
                             && !match.trim().isEmpty()
@@ -317,6 +335,7 @@ public class VoiceCommandService {
                     }
                 }
 
+                // Không hiểu câu lệnh
                 if (callback != null) {
                     callback.onUnknown(first);
                 }

@@ -1,3 +1,4 @@
+
 package com.example.lumia;
 
 import android.Manifest;
@@ -106,6 +107,7 @@ public class AlertActivity extends FeatureActivity {
         if (alertResultCard != null) {
             alertResultCard.setBackgroundResource(R.drawable.bg_alert_safe);
         }
+
         if (tvAlertResult != null) {
             tvAlertResult.setTextColor(Color.parseColor("#123B36"));
             tvAlertResult.setText(getString(R.string.alert_path_clear));
@@ -116,6 +118,7 @@ public class AlertActivity extends FeatureActivity {
         if (alertResultCard != null) {
             alertResultCard.setBackgroundResource(R.drawable.bg_alert_danger);
         }
+
         if (tvAlertResult != null) {
             tvAlertResult.setTextColor(Color.WHITE);
         }
@@ -175,10 +178,17 @@ public class AlertActivity extends FeatureActivity {
                             if (!alertRunning) {
                                 return;
                             }
+
                             if (tvAlertBenchmark != null) {
-                                tvAlertBenchmark.setText(getString(R.string.benchmark_fmt, inferenceTimeMs));
+                                tvAlertBenchmark.setText(
+                                        getString(
+                                                R.string.benchmark_fmt,
+                                                inferenceTimeMs
+                                        )
+                                );
                                 tvAlertBenchmark.setVisibility(View.VISIBLE);
                             }
+
                             processObjects(objects);
                         });
                     }
@@ -206,8 +216,10 @@ public class AlertActivity extends FeatureActivity {
             if (object == null) {
                 continue;
             }
+
             if (object.getConfidence() >= CONFIDENCE_THRESHOLD) {
-                if (selectedObject == null || object.getConfidence() > selectedObject.getConfidence()) {
+                if (selectedObject == null
+                        || object.getConfidence() > selectedObject.getConfidence()) {
                     selectedObject = object;
                 }
             }
@@ -223,6 +235,7 @@ public class AlertActivity extends FeatureActivity {
 
         Rect box = selectedObject.getBoundingBox();
         int frameWidth = previewView.getWidth();
+
         if (frameWidth <= 0) {
             return;
         }
@@ -253,6 +266,7 @@ public class AlertActivity extends FeatureActivity {
         }
 
         long currentTime = System.currentTimeMillis();
+
         if (currentTime - lastAlertTime < ALERT_COOLDOWN) {
             return;
         }
@@ -272,10 +286,12 @@ public class AlertActivity extends FeatureActivity {
 
             case "CENTER":
                 message = getString(R.string.alert_center_fmt, objectName);
-                // Ngắt câu đọc cũ ngay lập tức nếu vật cản ở phía trước (Giữa) & kích hoạt rung
+
+                // Ngắt câu đọc cũ nếu vật cản ở phía trước
                 if (speechService != null) {
                     speechService.stop();
                 }
+
                 triggerVibration();
                 break;
 
@@ -314,6 +330,7 @@ public class AlertActivity extends FeatureActivity {
     @Override
     protected void onStop() {
         super.onStop();
+
         if (alertRunning) {
             stopAlert();
         }

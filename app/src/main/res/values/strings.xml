@@ -51,7 +51,7 @@
     <string name="see_tts_error">Không thể khởi tạo giọng đọc. Hãy kiểm tra cài đặt TTS.</string>
     <string name="see_camera_permission_required">Cần cấp quyền camera để sử dụng.</string>
     <string name="see_starting">Đang khởi động camera và các mô hình AI...</string>
-    <string name="benchmark_fmt">⚡ Độ trễ AI: %1$d ms</string>
+    
 
     <!-- ALERT -->
     <string name="alert_camera_hint">Hướng camera về phía trước</string>
@@ -62,6 +62,14 @@
     <string name="alert_start">Bắt đầu</string>
     <string name="alert_stop">Dừng</string>
     <string name="alert_note">LUMIA hỗ trợ cảnh báo, không đảm bảo an toàn tuyệt đối</string>
+    
+    
+    
+    
+    
+    
+    
+    <string name="benchmark_fmt">⚡ Độ trễ AI: %1$d ms</string>
 
     <!-- GO / NAVIGATION -->
     <string name="go_destination">Bạn muốn đến đâu?</string>
