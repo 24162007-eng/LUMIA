@@ -146,27 +146,7 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        // Nút microphone
-        findViewById(R.id.btnMic).setOnClickListener(view -> {
 
-            if (ContextCompat.checkSelfPermission(
-                    this,
-                    Manifest.permission.RECORD_AUDIO
-            ) == PackageManager.PERMISSION_GRANTED) {
-
-                voice.startListening();
-
-            } else {
-
-                ActivityCompat.requestPermissions(
-                        this,
-                        new String[]{
-                                Manifest.permission.RECORD_AUDIO
-                        },
-                        REQ_AUDIO
-                );
-            }
-        });
     }
 
     // Xử lý kết quả cấp quyền microphone
