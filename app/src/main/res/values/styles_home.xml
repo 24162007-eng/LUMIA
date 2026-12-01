@@ -1,17 +1,65 @@
-<resources xmlns:android="http://schemas.android.com/apk/res/android">
-    <style name="Widget.Lumia.HomeTile" parent="Widget.Material3.Button">
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Widget.Lumia.HomeTile"
+        parent="Widget.Material3.Button">
+
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_weight">1</item>
-        <item name="android:minHeight">88dp</item>
-        <item name="android:paddingStart">10dp</item>
-        <item name="android:paddingEnd">10dp</item>
+
+        <item name="android:minHeight">126dp</item>
+        <item name="android:minWidth">0dp</item>
+
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
+        <item name="android:insetLeft">0dp</item>
+        <item name="android:insetRight">0dp</item>
+
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:paddingTop">22dp</item>
+        <item name="android:paddingBottom">22dp</item>
+
         <item name="android:textAllCaps">false</item>
-        <item name="android:textColor">#102D29</item>
-        <item name="android:textSize">18sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="cornerRadius">16dp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">#18382F</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:gravity">center</item>
+
+        <item name="android:elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+
+        <item name="backgroundTint">#FFFFFF</item>
+        <item name="cornerRadius">24dp</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="strokeColor">#DCE5DF</item>
+
+        <item name="iconSize">32dp</item>
+        <item name="iconPadding">14dp</item>
+        <item name="iconGravity">textTop</item>
+        <item name="iconTint">#146B58</item>
+
     </style>
+
+    <style name="Widget.Lumia.HomeSecondary"
+        parent="Widget.Lumia.HomeTile">
+
+        <item name="android:minHeight">64dp</item>
+
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:paddingTop">16dp</item>
+        <item name="android:paddingBottom">16dp</item>
+
+        <item name="android:textSize">15sp</item>
+
+        <item name="cornerRadius">18dp</item>
+        <item name="iconGravity">textStart</item>
+        <item name="iconSize">21dp</item>
+        <item name="iconPadding">8dp</item>
+
+    </style>
+
 </resources>

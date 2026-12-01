@@ -1,124 +1,94 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_report_card"
-    android:orientation="vertical"
-    android:padding="20dp">
-
-    <TextView
-        android:id="@+id/tvDetailTitle"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="16dp"
-        android:text="@string/report_detail_title"
-        android:textColor="@color/text_primary"
-        android:textSize="20sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/tvDetailType"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp"
-        android:textColor="@color/text_primary"
-        android:textSize="15sp"
-        android:textStyle="bold" />
+    android:clipToOutline="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="12dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:id="@+id/tvDetailTitle"
+            style="@style/Widget.Lumia.FeatureHeading"
+            android:layout_marginBottom="20dp"
+            android:accessibilityHeading="true"
+            android:text="@string/report_detail_title" />
+
+        <TextView
+            android:id="@+id/tvDetailType"
+            style="@style/Widget.Lumia.CommunityLabel" />
 
         <TextView
             android:id="@+id/tvDetailStatusLabel"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:text="@string/report_detail_status_prefix"
-            android:textColor="@color/text_primary"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+            style="@style/Widget.Lumia.FeatureCaption"
+            android:layout_marginTop="8dp"
+            android:text="@string/report_detail_status_prefix" />
 
         <TextView
             android:id="@+id/tvDetailStatus"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="20dp"
             android:background="@drawable/bg_status_active"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="4dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
             android:textColor="@color/white"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-    </LinearLayout>
+            android:textSize="14sp" />
 
-    <ImageView
-        android:id="@+id/ivDetailImage"
-        android:layout_width="match_parent"
-        android:layout_height="180dp"
-        android:layout_marginBottom="12dp"
-        android:background="#E8F0EC"
-        android:contentDescription="@string/image_label"
-        android:scaleType="centerCrop"
-        android:visibility="gone" />
+        <ImageView
+            android:id="@+id/ivDetailImage"
+            android:layout_width="match_parent"
+            android:layout_height="180dp"
+            android:layout_marginBottom="20dp"
+            android:background="@drawable/bg_report_card"
+            android:clipToOutline="true"
+            android:contentDescription="@string/image_label"
+            android:scaleType="centerCrop"
+            android:visibility="gone" />
 
-    <TextView
-        android:id="@+id/tvDetailDescription"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp"
-        android:textColor="@color/text_primary"
-        android:textSize="14sp" />
+        <TextView
+            android:id="@+id/tvDetailDescription"
+            style="@style/Widget.Lumia.FeatureText"
+            android:layout_marginBottom="16dp"
+            android:textIsSelectable="true" />
 
-    <TextView
-        android:id="@+id/tvDetailCoordinates"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp"
-        android:textColor="@color/text_primary"
-        android:textSize="14sp" />
+        <TextView
+            android:id="@+id/tvDetailCoordinates"
+            style="@style/Widget.Lumia.FeatureCaption"
+            android:layout_marginBottom="12dp"
+            android:textIsSelectable="true" />
 
-    <TextView
-        android:id="@+id/tvDetailTimestamp"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp"
-        android:textColor="@color/text_primary"
-        android:textSize="14sp" />
+        <TextView
+            android:id="@+id/tvDetailTimestamp"
+            style="@style/Widget.Lumia.FeatureCaption"
+            android:layout_marginBottom="20dp" />
 
-    <TextView
-        android:id="@+id/tvDetailUserId"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="20dp"
-        android:textColor="#7A8A85"
-        android:textSize="13sp" />
+        <TextView
+            android:id="@+id/tvDetailUserId"
+            style="@style/Widget.Lumia.FeatureCaption"
+            android:visibility="gone" />
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="end"
-        android:orientation="horizontal">
-
-        <Button
-            android:id="@+id/btnCloseDetail"
-            style="?android:attr/borderlessButtonStyle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:text="@string/btn_close"
-            android:textColor="@color/text_primary" />
-
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnMarkResolved"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:backgroundTint="@color/btn_action_bg"
+            style="@style/Widget.Lumia.FeatureAction"
             android:text="@string/btn_mark_resolved"
-            android:textColor="@color/text_primary"
-            android:textStyle="bold" />
+            app:backgroundTint="@color/lumia_primary_dark"
+            app:cornerRadius="20dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCloseDetail"
+            style="@style/Widget.Lumia.FeatureOutline"
+            android:layout_marginTop="10dp"
+            android:text="@string/btn_close" />
+
     </LinearLayout>
 
-</LinearLayout>
+</ScrollView>

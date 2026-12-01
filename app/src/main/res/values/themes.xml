@@ -1,9 +1,43 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.LUMIA" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Base.Theme.LUMIA"
+        parent="Theme.Material3.Light.NoActionBar">
+
+        <!-- Màu thương hiệu -->
+        <item name="colorPrimary">@color/lumia_primary</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorPrimaryContainer">@color/lumia_primary_soft</item>
+        <item name="colorOnPrimaryContainer">@color/lumia_primary_dark</item>
+
+        <item name="colorSecondary">@color/lumia_primary</item>
+        <item name="colorOnSecondary">@color/white</item>
+
+        <!-- Nền và nội dung -->
+        <item name="android:colorBackground">@color/lumia_background</item>
+        <item name="android:windowBackground">@color/lumia_background</item>
+        <item name="colorOnBackground">@color/lumia_text_primary</item>
+        <item name="colorSurface">@color/lumia_surface</item>
+        <item name="colorOnSurface">@color/lumia_text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/lumia_text_secondary</item>
+        <item name="colorOutline">@color/border_color</item>
+
+        <!-- Trạng thái lỗi -->
+        <item name="colorError">@color/lumia_error</item>
+        <item name="colorOnError">@color/white</item>
+
+        <!-- Chữ và điều khiển -->
+        <item name="android:fontFamily">sans</item>
+        <item name="colorControlActivated">@color/lumia_primary</item>
+        <item name="materialButtonStyle">@style/Widget.Lumia.FeatureAction</item>
+
+        <!-- Thanh hệ thống -->
+        <item name="android:statusBarColor">@color/lumia_background</item>
+        <item name="android:navigationBarColor">@color/lumia_background</item>
+        <item name="android:windowLightStatusBar">true</item>
+
     </style>
 
     <style name="Theme.LUMIA" parent="Base.Theme.LUMIA" />
+
 </resources>

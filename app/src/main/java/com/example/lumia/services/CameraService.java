@@ -4,6 +4,8 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Rect;
 import android.media.Image;
+import android.os.SystemClock;
+import android.util.Log;
 
 import androidx.camera.core.CameraSelector;
 import androidx.camera.core.ExperimentalGetImage;
@@ -50,6 +52,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @ExperimentalGetImage
 public class CameraService {
 
+    private static final String BENCHMARK_TAG = "LUMIA_BENCHMARK";
+
+    // Interval giữa các lần phân tích
+    private static final long DETECTION_INTERVAL = 500;
+
     private final Context context;
     private final ExecutorService cameraExecutor;
 
@@ -80,9 +87,6 @@ public class CameraService {
 
     private boolean released = false;
 
-    // Interval giữa các lần phân tích
-    private static final long DETECTION_INTERVAL = 700;
-
     private enum CameraMode {
         NONE,
         SEE,
@@ -98,7 +102,8 @@ public class CameraService {
         void onDetectionResults(
                 List<String> labels,
                 List<String> objects,
-                String recognizedText
+                String recognizedText,
+                long inferenceTimeMs
         );
 
         void onError(String error);
@@ -111,7 +116,8 @@ public class CameraService {
     public interface OnAlertDetectionListener {
 
         void onAlertObjectsDetected(
-                List<AlertObjectInfo> objects
+                List<AlertObjectInfo> objects,
+                long inferenceTimeMs
         );
 
         void onError(String error);
@@ -269,9 +275,18 @@ public class CameraService {
                                 + e.getMessage()
                 );
 
+                notifyAlertError(
+                        "Không thể khởi động camera: "
+                                + e.getMessage()
+                );
+
             } catch (Exception e) {
 
                 notifyError(
+                        "Lỗi camera: " + e.getMessage()
+                );
+
+                notifyAlertError(
                         "Lỗi camera: " + e.getMessage()
                 );
             }
@@ -292,7 +307,7 @@ public class CameraService {
             return;
         }
 
-        long currentTime = System.currentTimeMillis();
+        long currentTime = SystemClock.elapsedRealtime();
 
         // Giới hạn tần suất xử lý
         if (currentTime - lastDetectionTime
@@ -314,6 +329,8 @@ public class CameraService {
 
         lastDetectionTime = currentTime;
 
+        long startTimeMs = SystemClock.elapsedRealtime();
+
         try {
 
             InputImage inputImage =
@@ -331,7 +348,8 @@ public class CameraService {
 
                 analyzeAlert(
                         inputImage,
-                        imageProxy
+                        imageProxy,
+                        startTimeMs
                 );
 
                 return;
@@ -345,7 +363,8 @@ public class CameraService {
 
                 analyzeSee(
                         inputImage,
-                        imageProxy
+                        imageProxy,
+                        startTimeMs
                 );
 
                 return;
@@ -364,6 +383,11 @@ public class CameraService {
                     "Không thể phân tích hình ảnh: "
                             + e.getMessage()
             );
+
+            notifyAlertError(
+                    "Không thể phân tích hình ảnh: "
+                            + e.getMessage()
+            );
         }
     }
 
@@ -374,13 +398,23 @@ public class CameraService {
 
     private void analyzeAlert(
             InputImage inputImage,
-            ImageProxy imageProxy
+            ImageProxy imageProxy,
+            long startTimeMs
     ) {
 
         Task<List<DetectedObject>> detectionTask =
                 objectDetector.process(inputImage);
 
         detectionTask.addOnCompleteListener(task -> {
+
+            long inferenceTimeMs =
+                    SystemClock.elapsedRealtime() - startTimeMs;
+
+            Log.d(
+                    BENCHMARK_TAG,
+                    "ALERT Inference Latency: "
+                            + inferenceTimeMs + " ms"
+            );
 
             try {
 
@@ -443,7 +477,8 @@ public class CameraService {
                         && cameraMode == CameraMode.ALERT) {
 
                     alertListener.onAlertObjectsDetected(
-                            new ArrayList<>(alertResults)
+                            new ArrayList<>(alertResults),
+                            inferenceTimeMs
                     );
                 }
 
@@ -469,7 +504,8 @@ public class CameraService {
 
     private void analyzeSee(
             InputImage inputImage,
-            ImageProxy imageProxy
+            ImageProxy imageProxy,
+            long startTimeMs
     ) {
 
         // Model 1: Image Labeling
@@ -489,6 +525,15 @@ public class CameraService {
                 detectionTask,
                 textTask
         ).addOnCompleteListener(task -> {
+
+            long inferenceTimeMs =
+                    SystemClock.elapsedRealtime() - startTimeMs;
+
+            Log.d(
+                    BENCHMARK_TAG,
+                    "SEE Inference Latency: "
+                            + inferenceTimeMs + " ms"
+            );
 
             try {
 
@@ -555,8 +600,6 @@ public class CameraService {
                             String objectName =
                                     "Chưa phân loại";
 
-                            float confidence = 0f;
-
                             String confidenceText = "";
 
                             if (!object.getLabels().isEmpty()) {
@@ -567,7 +610,7 @@ public class CameraService {
                                 objectName =
                                         label.getText();
 
-                                confidence =
+                                float confidence =
                                         label.getConfidence();
 
                                 confidenceText =
@@ -663,7 +706,8 @@ public class CameraService {
                         listener.onDetectionResults(
                                 new ArrayList<>(labelResults),
                                 new ArrayList<>(objectResults),
-                                recognizedText
+                                recognizedText,
+                                inferenceTimeMs
                         );
                     }
                 }
@@ -737,6 +781,7 @@ public class CameraService {
         cameraMode = CameraMode.NONE;
 
         lastResult = "";
+        lastDetectionTime = 0;
     }
 
     // =========================================

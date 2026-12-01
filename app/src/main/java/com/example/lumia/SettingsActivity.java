@@ -1,4 +1,3 @@
-
 package com.example.lumia;
 
 import android.content.SharedPreferences;
@@ -24,11 +23,18 @@ public class SettingsActivity extends FeatureActivity {
                 MODE_PRIVATE
         );
 
-        // Tốc độ đọc
-        SeekBar readingSpeed = findViewById(R.id.seekReadingSpeed);
+        speechService = SpeechService.getInstance(this);
+
+        SeekBar readingSpeed = findViewById(
+                R.id.seekReadingSpeed
+        );
 
         readingSpeed.setProgress(
                 preferences.getInt("reading_speed", 50)
+        );
+
+        speechService.setRate(
+                0.5f + readingSpeed.getProgress() / 100f
         );
 
         readingSpeed.setOnSeekBarChangeListener(
@@ -43,6 +49,10 @@ public class SettingsActivity extends FeatureActivity {
                             preferences.edit()
                                     .putInt("reading_speed", progress)
                                     .apply();
+
+                            speechService.setRate(
+                                    0.5f + progress / 100f
+                            );
                         }
                     }
 
@@ -56,7 +66,6 @@ public class SettingsActivity extends FeatureActivity {
                 }
         );
 
-        // Lưu trạng thái các công tắc
         saveSwitch(
                 R.id.switchVibration,
                 preferences,
@@ -78,15 +87,10 @@ public class SettingsActivity extends FeatureActivity {
                 false
         );
 
-        // Khởi tạo dịch vụ đọc văn bản
-        speechService = new SpeechService(this);
-
-        // Nút thử giọng đọc
         findViewById(R.id.btnVoicePreview).setOnClickListener(view -> {
-
-            float rate = 0.5f + readingSpeed.getProgress() / 100f;
-
-            speechService.setRate(rate);
+            speechService.setRate(
+                    0.5f + readingSpeed.getProgress() / 100f
+            );
 
             boolean success = speechService.speak(
                     getString(R.string.settings_voice_sample)
@@ -102,7 +106,6 @@ public class SettingsActivity extends FeatureActivity {
         });
     }
 
-    // Lưu trạng thái Switch
     private void saveSwitch(
             int viewId,
             SharedPreferences preferences,
