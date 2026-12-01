@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="12dp"
+    android:background="@drawable/bg_report_card"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:id="@+id/tvReportType"
+        style="@style/Widget.Lumia.FeatureHeading"
+        android:textSize="18sp" />
+
+    <TextView
+        android:id="@+id/tvReportStatus"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_status_active"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp"
+        android:textColor="@color/white"
+        android:textSize="13sp"
+        android:fontFamily="sans-serif-medium" />
+
+    <ImageView
+        android:id="@+id/ivReportThumbnail"
+        android:layout_width="match_parent"
+        android:layout_height="144dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_report_card"
+        android:clipToOutline="true"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/tvReportDescription"
+        style="@style/Widget.Lumia.FeatureText"
+        android:layout_marginTop="12dp"
+        android:ellipsize="end"
+        android:maxLines="3"
+        android:textSize="15sp" />
+
+    <TextView
+        android:id="@+id/tvReportTimestamp"
+        style="@style/Widget.Lumia.FeatureCaption"
+        android:layout_marginTop="12dp" />
+
+    <TextView
+        style="@style/Widget.Lumia.FeatureCaption"
+        android:layout_marginTop="10dp"
+        android:text="Chạm để xem chi tiết"
+        android:textColor="@color/lumia_primary"
+        android:importantForAccessibility="no" />
+
+</LinearLayout>

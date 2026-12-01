@@ -1,26 +1,247 @@
+
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    tools:context=".MainActivity">
+    android:background="@color/lumia_background"
+    android:orientation="vertical">
 
-    <Button
-        android:id="@+id/btnMic"
-        android:layout_width="wrap_content"
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="24dp"
+            android:paddingTop="14dp"
+            android:paddingEnd="24dp"
+            android:paddingBottom="24dp">
+
+            <!-- Thương hiệu và cài đặt -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/bg_home_icon"
+                    android:importantForAccessibility="no"
+                    android:padding="10dp"
+                    android:src="@drawable/ic_home_brand" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-black"
+                        android:letterSpacing="0.08"
+                        android:text="@string/app_name"
+                        android:textColor="@color/lumia_primary_dark"
+                        android:textSize="21sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/home_pro_tagline"
+                        android:textColor="@color/lumia_text_secondary"
+                        android:textSize="13sp" />
+
+                </LinearLayout>
+
+                <androidx.appcompat.widget.AppCompatImageButton
+                    android:id="@+id/btnSettings"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/home_settings"
+                    android:padding="13dp"
+                    app:srcCompat="@drawable/ic_home_settings"
+                    app:tint="@color/lumia_primary_dark" />
+
+            </LinearLayout>
+
+            <!-- Giới thiệu -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="30dp"
+                android:accessibilityHeading="true"
+                android:fontFamily="sans-serif-medium"
+                android:text="@string/home_pro_title"
+                android:textColor="@color/lumia_primary_dark"
+                android:textSize="27sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="24dp"
+                android:lineSpacingExtra="3dp"
+                android:text="@string/home_pro_subtitle"
+                android:textColor="@color/lumia_text_secondary"
+                android:textSize="15sp" />
+
+            <!-- Nhận diện và đọc văn bản -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSee"
+                    style="@style/Widget.Lumia.HomeTile"
+                    android:layout_marginEnd="6dp"
+                    android:contentDescription="@string/home_see"
+                    android:text="@string/home_pro_see"
+                    app:backgroundTint="#E8F1ED"
+                    app:icon="@drawable/ic_home_vision"
+                    app:iconTint="#146B58"
+                    app:strokeColor="#E8F1ED" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnOcr"
+                    style="@style/Widget.Lumia.HomeTile"
+                    android:layout_marginStart="6dp"
+                    android:contentDescription="@string/home_ocr"
+                    android:text="@string/home_pro_ocr"
+                    app:backgroundTint="#EEF1FB"
+                    app:icon="@drawable/ic_home_read"
+                    app:iconTint="#475BA0"
+                    app:strokeColor="#EEF1FB" />
+
+            </LinearLayout>
+
+            <!-- Cảnh báo và dẫn đường -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAlert"
+                    style="@style/Widget.Lumia.HomeTile"
+                    android:layout_marginEnd="6dp"
+                    android:contentDescription="@string/home_alert"
+                    android:text="@string/home_pro_alert"
+                    app:backgroundTint="#FCF2E4"
+                    app:icon="@drawable/ic_home_alert"
+                    app:iconTint="#875A13"
+                    app:strokeColor="#FCF2E4" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnGo"
+                    style="@style/Widget.Lumia.HomeTile"
+                    android:layout_marginStart="6dp"
+                    android:contentDescription="@string/home_go"
+                    android:text="@string/home_pro_go"
+                    app:backgroundTint="#EEEAF7"
+                    app:icon="@drawable/ic_home_route"
+                    app:iconTint="#695098"
+                    app:strokeColor="#EEEAF7" />
+
+            </LinearLayout>
+
+            <!-- Cộng đồng -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="28dp"
+                android:layout_marginBottom="14dp"
+                android:accessibilityHeading="true"
+                android:fontFamily="sans-serif-medium"
+                android:text="@string/home_pro_community_title"
+                android:textColor="@color/lumia_text_primary"
+                android:textSize="19sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnReport"
+                    style="@style/Widget.Lumia.HomeSecondary"
+                    android:layout_marginEnd="6dp"
+                    android:contentDescription="@string/home_report"
+                    android:text="@string/home_pro_report"
+                    app:backgroundTint="#FFFFFF"
+                    app:icon="@drawable/ic_home_report"
+                    app:iconTint="#146B58"
+                    app:strokeColor="#DCE5DF" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCommunity"
+                    style="@style/Widget.Lumia.HomeSecondary"
+                    android:layout_marginStart="6dp"
+                    android:contentDescription="@string/home_community"
+                    android:text="@string/home_pro_community"
+                    app:backgroundTint="#FFFFFF"
+                    app:icon="@drawable/ic_home_community"
+                    app:iconTint="#146B58"
+                    app:strokeColor="#DCE5DF" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </ScrollView>
+
+    <!-- Nút giọng nói cố định phía dưới -->
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Nói lệnh"
-        android:contentDescription="Nhấn để nói lệnh" />
+        android:orientation="vertical"
+        android:paddingStart="24dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="12dp">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Hello World!"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnVoice"
+            style="@style/Widget.Lumia.FeatureAction"
+            android:letterSpacing="0"
+            android:minHeight="64dp"
+            android:text="@string/home_pro_voice"
+            android:textColor="@color/white"
+            android:textSize="18sp"
+            app:backgroundTint="@color/lumia_primary_dark"
+            app:cornerRadius="22dp"
+            app:icon="@drawable/ic_home_microphone"
+            app:iconGravity="textStart"
+            app:iconPadding="12dp"
+            app:iconSize="24dp"
+            app:iconTint="@color/white" />
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center"
+            android:text="@string/home_pro_voice_hint"
+            android:textColor="@color/lumia_text_secondary"
+            android:textSize="13sp" />
+
+    </LinearLayout>
+
+</LinearLayout>

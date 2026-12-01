@@ -1,0 +1,275 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/featureRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/lumia_background">
+
+    <LinearLayout
+        android:id="@+id/featureToolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="76dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@color/lumia_primary_dark"
+        android:paddingStart="8dp"
+        android:paddingEnd="20dp">
+
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/btnFeatureBack"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/screen_back"
+            app:srcCompat="@drawable/ic_lumia_back"
+            app:tint="@color/white" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:orientation="vertical"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
+                android:fontFamily="sans-serif-medium"
+                android:text="@string/home_community"
+                android:textColor="@color/white"
+                android:textSize="22sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:text="Chia sẻ để lối đi tốt hơn"
+                android:textColor="#D7EAE2"
+                android:textSize="13sp" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <ScrollView
+        android:id="@+id/featureScroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <TextView
+                style="@style/Widget.Lumia.FeatureCaption"
+                android:layout_marginBottom="16dp"
+                android:text="Ghi nhận vật cản bạn gặp và chia sẻ với cộng đồng." />
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardBackgroundColor="@color/lumia_surface"
+                app:cardCornerRadius="24dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/border_color"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="20dp">
+
+                    <TextView
+                        android:id="@+id/tvTitle"
+                        style="@style/Widget.Lumia.FeatureHeading"
+                        android:layout_marginBottom="24dp"
+                        android:accessibilityHeading="true"
+                        android:text="@string/community_title" />
+
+                    <TextView
+                        android:id="@+id/tvObstacleTypeLabel"
+                        style="@style/Widget.Lumia.CommunityLabel"
+                        android:labelFor="@id/spinnerObstacleType"
+                        android:text="@string/obstacle_type_label" />
+
+                    <Spinner
+                        android:id="@+id/spinnerObstacleType"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="56dp"
+                        android:layout_marginBottom="20dp"
+                        android:padding="12dp"
+                        android:spinnerMode="dropdown"
+                        android:entries="@array/obstacle_types" />
+
+                    <TextView
+                        android:id="@+id/tvDescriptionLabel"
+                        style="@style/Widget.Lumia.CommunityLabel"
+                        android:labelFor="@id/edtDescription"
+                        android:text="@string/description_label" />
+
+                    <androidx.appcompat.widget.AppCompatEditText
+                        android:id="@+id/edtDescription"
+                        style="@style/Widget.Lumia.CommunityInput"
+                        android:layout_marginBottom="20dp"
+                        android:gravity="top|start"
+                        android:hint="@string/description_hint"
+                        android:inputType="textMultiLine|textCapSentences"
+                        android:minLines="3" />
+
+                    <TextView
+                        android:id="@+id/tvCoordinatesLabel"
+                        style="@style/Widget.Lumia.CommunityLabel"
+                        android:text="@string/coordinates_label" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
+
+                        <androidx.appcompat.widget.AppCompatEditText
+                            android:id="@+id/edtLatitude"
+                            style="@style/Widget.Lumia.CommunityInput"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="5dp"
+                            android:hint="Vĩ độ"
+                            android:contentDescription="@string/latitude_hint"
+                            android:singleLine="true"
+                            android:inputType="numberDecimal|numberSigned" />
+
+                        <androidx.appcompat.widget.AppCompatEditText
+                            android:id="@+id/edtLongitude"
+                            style="@style/Widget.Lumia.CommunityInput"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:layout_marginStart="5dp"
+                            android:hint="Kinh độ"
+                            android:contentDescription="@string/longitude_hint"
+                            android:singleLine="true"
+                            android:inputType="numberDecimal|numberSigned" />
+
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnGetGpsLocation"
+                        style="@style/Widget.Lumia.FeatureOutline"
+                        android:layout_marginTop="12dp"
+                        android:layout_marginBottom="20dp"
+                        android:text="@string/btn_get_gps_location"
+                        app:icon="@drawable/ic_home_route"
+                        app:iconGravity="textStart" />
+
+                    <TextView
+                        android:id="@+id/tvImageLabel"
+                        style="@style/Widget.Lumia.CommunityLabel"
+                        android:text="Ảnh vật cản · Không bắt buộc" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnPickImage"
+                        style="@style/Widget.Lumia.FeatureOutline"
+                        android:text="@string/btn_pick_image" />
+
+                    <ImageView
+                        android:id="@+id/ivReportPreview"
+                        android:layout_width="match_parent"
+                        android:layout_height="180dp"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_report_card"
+                        android:clipToOutline="true"
+                        android:contentDescription="@string/image_label"
+                        android:scaleType="centerCrop"
+                        android:visibility="gone" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnRemoveImage"
+                        style="@style/Widget.Lumia.FeatureDanger"
+                        android:layout_marginTop="10dp"
+                        android:text="@string/btn_remove_image"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/tvTimestamp"
+                        style="@style/Widget.Lumia.FeatureCaption"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="16dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSubmitReport"
+                        style="@style/Widget.Lumia.FeatureAction"
+                        android:text="@string/btn_submit_report"
+                        app:backgroundTint="@color/lumia_primary_dark"
+                        app:cornerRadius="20dp" />
+
+                </LinearLayout>
+
+            </com.google.android.material.card.MaterialCardView>
+
+            <TextView
+                android:id="@+id/tvListTitle"
+                style="@style/Widget.Lumia.FeatureHeading"
+                android:layout_marginTop="28dp"
+                android:layout_marginBottom="12dp"
+                android:accessibilityHeading="true"
+                android:text="Báo cáo cộng đồng" />
+
+            <TextView
+                style="@style/Widget.Lumia.FeatureCaption"
+                android:layout_marginBottom="8dp"
+                android:labelFor="@id/spinnerFilterStatus"
+                android:text="@string/filter_label" />
+
+            <Spinner
+                android:id="@+id/spinnerFilterStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="56dp"
+                android:layout_marginBottom="16dp"
+                android:padding="12dp"
+                android:spinnerMode="dropdown"
+                android:entries="@array/filter_status_options" />
+
+            <ProgressBar
+                android:id="@+id/pbLoadingReports"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="16dp"
+                android:contentDescription="@string/loading_reports"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tvEmptyReports"
+                style="@style/Widget.Lumia.FeatureCaption"
+                android:background="@drawable/bg_report_card"
+                android:gravity="center"
+                android:minHeight="110dp"
+                android:padding="24dp"
+                android:text="@string/no_reports_available"
+                android:visibility="gone" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvReports"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipToPadding="false"
+                android:nestedScrollingEnabled="false" />
+
+        </LinearLayout>
+
+    </ScrollView>
+
+</LinearLayout>
