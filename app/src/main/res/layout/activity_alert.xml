@@ -1,26 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/featureRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#F3F8F6"
-    tools:context=".AlertActivity">
+    android:background="@color/lumia_background">
 
-    <!-- TOOLBAR -->
     <LinearLayout
         android:id="@+id/featureToolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:minHeight="76dp"
         android:orientation="horizontal"
-        android:background="#123B36"
         android:gravity="center_vertical"
-        android:minHeight="64dp"
-        android:paddingStart="4dp"
-        android:paddingEnd="16dp">
+        android:background="@color/lumia_primary_dark"
+        android:paddingStart="8dp"
+        android:paddingEnd="20dp">
 
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/btnFeatureBack"
@@ -28,19 +24,39 @@
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/screen_back"
-            app:srcCompat="@drawable/ic_lumia_back" />
+            app:srcCompat="@drawable/ic_lumia_back"
+            app:tint="@color/white" />
 
-        <TextView
-            style="@style/Widget.Lumia.FeatureHeading"
+        <LinearLayout
             android:layout_width="0dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="@string/home_detect_obstacles"
-            android:accessibilityHeading="true"
-            android:textColor="#FFFFFF" />
+            android:layout_marginStart="8dp"
+            android:orientation="vertical"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
+                android:fontFamily="sans-serif-medium"
+                android:text="Cảnh báo vật cản"
+                android:textColor="@color/white"
+                android:textSize="22sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:text="Theo dõi vật cản phía trước"
+                android:textColor="#D7EAE2"
+                android:textSize="13sp" />
+
+        </LinearLayout>
 
     </LinearLayout>
 
-    <!-- MAIN CONTENT -->
     <ScrollView
         android:id="@+id/featureScroll"
         android:layout_width="match_parent"
@@ -52,145 +68,160 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:padding="20dp">
 
-            <!-- CAMERA AREA -->
-            <LinearLayout
+            <TextView
+                style="@style/Widget.Lumia.FeatureCaption"
+                android:layout_marginBottom="12dp"
+                android:text="Giữ điện thoại ổn định và hướng camera về phía trước." />
+
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/alertCameraContainer"
                 android:layout_width="match_parent"
-                android:layout_height="300dp"
-                android:orientation="vertical"
-                android:background="@drawable/bg_feature_camera"
-                android:padding="12dp">
+                android:layout_height="wrap_content"
+                app:cardBackgroundColor="@color/lumia_primary_dark"
+                app:cardCornerRadius="24dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
 
-                <!-- LEFT / CENTER / RIGHT -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal">
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:paddingTop="12dp"
+                        android:paddingBottom="12dp">
+
+                        <TextView
+                            style="@style/Widget.Lumia.FeatureCaption"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:text="@string/alert_left"
+                            android:textColor="@color/white" />
+
+                        <TextView
+                            style="@style/Widget.Lumia.FeatureCaption"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:text="@string/alert_center"
+                            android:textColor="@color/white" />
+
+                        <TextView
+                            style="@style/Widget.Lumia.FeatureCaption"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:text="@string/alert_right"
+                            android:textColor="@color/white" />
+
+                    </LinearLayout>
+
+                    <androidx.camera.view.PreviewView
+                        android:id="@+id/alertCameraPreview"
+                        android:layout_width="match_parent"
+                        android:layout_height="220dp"
+                        android:background="@color/black"
+                        android:importantForAccessibility="no"
+                        android:keepScreenOn="true"
+                        app:implementationMode="compatible" />
 
                     <TextView
+                        android:id="@+id/alert_camera_hint"
                         style="@style/Widget.Lumia.FeatureCaption"
-                        android:text="@string/alert_left"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
                         android:gravity="center"
-                        android:textAlignment="center"
-                        android:textColor="#FFFFFF" />
-
-                    <TextView
-                        style="@style/Widget.Lumia.FeatureCaption"
-                        android:text="@string/alert_center"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:textAlignment="center"
-                        android:textColor="#FFFFFF" />
-
-                    <TextView
-                        style="@style/Widget.Lumia.FeatureCaption"
-                        android:text="@string/alert_right"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:textAlignment="center"
-                        android:textColor="#FFFFFF" />
+                        android:padding="14dp"
+                        android:text="Camera chưa khởi động"
+                        android:textColor="@color/white" />
 
                 </LinearLayout>
 
-                <!-- CAMERA PREVIEW -->
-                <androidx.camera.view.PreviewView
-                    android:id="@+id/alertCameraPreview"
-                    android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_weight="1"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginBottom="8dp"
-                    android:background="#000000" />
-
-                <!-- CAMERA / ALERT STATUS -->
-                <TextView
-                    android:id="@+id/alert_camera_hint"
-                    style="@style/Widget.Lumia.FeatureText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:textAlignment="center"
-                    android:text="@string/alert_camera_hint"
-                    android:textColor="#FFFFFF" />
-
-            </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <!-- ALERT RESULT CARD -->
-            <LinearLayout
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/alertResultCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:background="@drawable/bg_feature_card"
-                android:padding="16dp"
-                android:layout_marginTop="12dp"
-                android:minHeight="86dp"
-                android:gravity="center">
+                android:layout_marginTop="16dp"
+                app:cardBackgroundColor="@color/lumia_surface"
+                app:cardCornerRadius="22dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/border_color"
+                app:strokeWidth="1dp">
 
-                <TextView
-                    android:id="@+id/tvAlertBenchmark"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:textColor="#7A8A85"
-                    android:textSize="12sp"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/alertResultText"
-                    style="@style/Widget.Lumia.FeatureHeading"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/alert_sample"
-                    android:gravity="center"
-                    android:textAlignment="center" />
+                    android:orientation="vertical"
+                    android:padding="20dp">
 
-            </LinearLayout>
+                    <TextView
+                        style="@style/Widget.Lumia.FeatureCaption"
+                        android:accessibilityHeading="true"
+                        android:text="THÔNG BÁO VẬT CẢN" />
 
-            <!-- SPACE -->
-            <Space
-                android:layout_width="match_parent"
-                android:layout_height="20dp" />
+                    <TextView
+                        android:id="@+id/tvAlertBenchmark"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:layout_marginBottom="4dp"
+                        android:textColor="#7A8A85"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
 
-            <!-- START BUTTON -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnStartAlert"
-                style="@style/Widget.Lumia.FeatureAction"
-                android:text="@string/alert_start" />
+                    <TextView
+                        android:id="@+id/alertResultText"
+                        style="@style/Widget.Lumia.FeatureText"
+                        android:layout_marginTop="10dp"
+                        android:minHeight="56dp"
+                        android:text="Chưa có kết quả."
+                        android:textSize="17sp" />
 
-            <!-- SPACE -->
-            <Space
-                android:layout_width="match_parent"
-                android:layout_height="12dp" />
+                </LinearLayout>
 
-            <!-- STOP BUTTON -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnStopAlert"
-                style="@style/Widget.Lumia.FeatureDanger"
-                android:text="@string/alert_stop" />
+            </com.google.android.material.card.MaterialCardView>
 
-            <!-- SPACE -->
-            <Space
-                android:layout_width="match_parent"
-                android:layout_height="12dp" />
-
-            <!-- NOTE -->
             <TextView
                 style="@style/Widget.Lumia.FeatureCaption"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/alert_note"
-                android:gravity="center"
-                android:textAlignment="center" />
+                android:layout_marginTop="16dp"
+                android:text="@string/alert_note" />
 
         </LinearLayout>
 
     </ScrollView>
+
+    <!-- START / STOP BUTTONS -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="@color/lumia_background"
+        android:paddingStart="20dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="16dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnStartAlert"
+            style="@style/Widget.Lumia.FeatureAction"
+            android:text="Bắt đầu cảnh báo"
+            app:backgroundTint="@color/lumia_primary_dark"
+            app:cornerRadius="20dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnStopAlert"
+            style="@style/Widget.Lumia.FeatureDanger"
+            android:layout_marginTop="10dp"
+            android:text="Dừng cảnh báo"
+            app:cornerRadius="20dp" />
+
+    </LinearLayout>
 
 </LinearLayout>

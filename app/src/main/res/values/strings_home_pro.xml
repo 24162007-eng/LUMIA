@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="home_pro_tagline">Cùng bạn mỗi ngày</string>
+    <string name="home_pro_title">Bạn cần hỗ trợ gì?</string>
+    <string name="home_pro_subtitle">Khám phá xung quanh theo cách của bạn.</string>
+
+    <string name="home_pro_see">Nhận diện</string>
+    <string name="home_pro_ocr">Đọc văn bản</string>
+    <string name="home_pro_alert">Cảnh báo</string>
+    <string name="home_pro_go">Dẫn đường</string>
+
+    <string name="home_pro_community_title">Cùng cộng đồng</string>
+    <string name="home_pro_report">Báo vật cản</string>
+    <string name="home_pro_community">Cộng đồng</string>
+
+    <string name="home_pro_voice">Nói với LUMIA</string>
+    <string name="home_pro_voice_hint">Chạm và nói “Nhìn giúp tôi”</string>
+
+</resources>

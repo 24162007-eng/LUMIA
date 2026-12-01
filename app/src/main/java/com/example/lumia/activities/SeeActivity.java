@@ -12,6 +12,10 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.camera.view.PreviewView;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.example.lumia.R;
 import com.example.lumia.services.CameraService;
@@ -30,83 +34,88 @@ public class SeeActivity extends AppCompatActivity {
 
     private ActivityResultLauncher<String> requestPermission;
 
-    // Lưu văn bản OCR mới nhất
     private String recognizedText = "";
+    private String latestResult = "";
     private String lastSpokenSummary = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_see);
 
-        // Ánh xạ giao diện
+        WindowCompat.enableEdgeToEdge(getWindow());
+
+        WindowCompat.getInsetsController(
+                getWindow(),
+                getWindow().getDecorView()
+        ).setAppearanceLightStatusBars(false);
+
+        setContentView(R.layout.activity_see);
+        applySafeInsets();
+
         previewView = findViewById(R.id.cameraPreview);
         tvDetectionResult = findViewById(R.id.tvDetectionResult);
         tvBenchmarkInfo = findViewById(R.id.tvBenchmarkInfo);
 
-        // Khởi tạo các service
         cameraService = new CameraService(this);
         speechService = SpeechService.getInstance(this);
 
+        // Nút đóng màn hình SEE
+        findViewById(R.id.btnCloseCamera)
+                .setOnClickListener(view -> finish());
+
+        // Nút đọc kết quả nhận diện tổng hợp
+        findViewById(R.id.btnCapture).setOnClickListener(view ->
+                readAloud(
+                        latestResult,
+                        "Chưa có kết quả để đọc."
+                )
+        );
+
         // Nút đọc văn bản OCR
-        findViewById(R.id.btnReadText).setOnClickListener(v -> {
-            if (recognizedText == null || recognizedText.trim().isEmpty()) {
-                Toast.makeText(
-                        this,
-                        getString(R.string.see_no_text),
-                        Toast.LENGTH_SHORT
-                ).show();
-                return;
-            }
+        findViewById(R.id.btnReadText).setOnClickListener(view ->
+                readAloud(
+                        recognizedText,
+                        getString(R.string.see_no_text)
+                )
+        );
 
-            boolean success = speechService.speak(recognizedText);
-            if (!success) {
-                Toast.makeText(
-                        this,
-                        getString(R.string.see_tts_error),
-                        Toast.LENGTH_SHORT
-                ).show();
-            }
-        });
-
-        // Nút nghe lại nội dung đã đọc
-        findViewById(R.id.btnRepeatRecognition).setOnClickListener(v -> {
-            boolean success = speechService.repeatLast();
-            if (!success) {
-                Toast.makeText(
-                        this,
-                        getString(R.string.see_no_speech_history),
-                        Toast.LENGTH_SHORT
-                ).show();
-            }
-        });
+        // Nút nghe lại
+        findViewById(R.id.btnRepeatRecognition)
+                .setOnClickListener(view -> {
+                    if (!speechService.repeatLast()) {
+                        showMessage(
+                                getString(R.string.see_no_speech_history)
+                        );
+                    }
+                });
 
         // Nút dừng đọc
-        findViewById(R.id.btnStopSpeech).setOnClickListener(v -> {
-            if (speechService != null) {
-                speechService.stop();
-            }
-        });
+        findViewById(R.id.btnStopSpeech)
+                .setOnClickListener(view -> {
+                    if (speechService != null) {
+                        speechService.stop();
+                    }
+                });
 
         // Xử lý yêu cầu quyền camera
         requestPermission = registerForActivityResult(
                 new ActivityResultContracts.RequestPermission(),
-                isGranted -> {
-                    if (isGranted) {
+                granted -> {
+                    if (granted) {
                         startCamera();
                     } else {
                         Toast.makeText(
                                 this,
-                                getString(R.string.see_camera_permission_required),
+                                getString(
+                                        R.string.see_camera_permission_required
+                                ),
                                 Toast.LENGTH_LONG
                         ).show();
+
                         finish();
                     }
                 }
         );
-
-        // Nút đóng camera
-        findViewById(R.id.btnCloseCamera).setOnClickListener(v -> finish());
 
         checkCameraPermission();
     }
@@ -117,15 +126,64 @@ public class SeeActivity extends AppCompatActivity {
                 this,
                 Manifest.permission.CAMERA
         ) == PackageManager.PERMISSION_GRANTED) {
+
             startCamera();
+
         } else {
-            requestPermission.launch(Manifest.permission.CAMERA);
+            requestPermission.launch(
+                    Manifest.permission.CAMERA
+            );
         }
+    }
+
+    // Xử lý vùng hiển thị an toàn trên màn hình
+    private void applySafeInsets() {
+        View toolbar = findViewById(R.id.featureToolbar);
+
+        int initialTop = toolbar.getPaddingTop();
+        int initialHeight = toolbar.getMinimumHeight();
+
+        ViewCompat.setOnApplyWindowInsetsListener(
+                findViewById(R.id.featureRoot),
+                (view, insets) -> {
+
+                    Insets safe = insets.getInsets(
+                            WindowInsetsCompat.Type.systemBars()
+                                    | WindowInsetsCompat.Type.displayCutout()
+                    );
+
+                    view.setPadding(
+                            safe.left,
+                            0,
+                            safe.right,
+                            safe.bottom
+                    );
+
+                    toolbar.setPadding(
+                            toolbar.getPaddingLeft(),
+                            initialTop + safe.top,
+                            toolbar.getPaddingRight(),
+                            toolbar.getPaddingBottom()
+                    );
+
+                    toolbar.setMinimumHeight(
+                            initialHeight + safe.top
+                    );
+
+                    return insets;
+                }
+        );
+
+        ViewCompat.requestApplyInsets(
+                findViewById(R.id.featureRoot)
+        );
     }
 
     // Khởi động camera và các mô hình AI
     private void startCamera() {
-        tvDetectionResult.setText(getString(R.string.see_starting));
+        tvDetectionResult.setText(
+                getString(R.string.see_starting)
+        );
 
         cameraService.startCamera(
                 this,
@@ -140,61 +198,104 @@ public class SeeActivity extends AppCompatActivity {
                             long inferenceTimeMs
                     ) {
                         runOnUiThread(() -> {
-                            // Cập nhật Benchmark Info
+
+                            if (isFinishing() || isDestroyed()) {
+                                return;
+                            }
+
+                            // Hiển thị thời gian xử lý AI
                             if (tvBenchmarkInfo != null) {
-                                tvBenchmarkInfo.setText(getString(R.string.benchmark_fmt, inferenceTimeMs));
-                                tvBenchmarkInfo.setVisibility(View.VISIBLE);
+                                tvBenchmarkInfo.setText(
+                                        getString(
+                                                R.string.benchmark_fmt,
+                                                inferenceTimeMs
+                                        )
+                                );
+
+                                tvBenchmarkInfo.setVisibility(
+                                        View.VISIBLE
+                                );
                             }
 
-                            // Lưu kết quả OCR mới nhất
-                            recognizedText = recognizedTextResult == null ? "" : recognizedTextResult.trim();
+                            // Lưu OCR mới nhất
+                            recognizedText =
+                                    recognizedTextResult == null
+                                            ? ""
+                                            : recognizedTextResult.trim();
 
-                            StringBuilder result = new StringBuilder();
-                            StringBuilder spokenSummary = new StringBuilder();
+                            StringBuilder result =
+                                    new StringBuilder();
 
-                            // IMAGE LABELING & OBJECTS
-                            result.append("NHẬN DIỆN VẬT THỂ\n");
-                            if ((labels == null || labels.isEmpty()) && (objects == null || objects.isEmpty())) {
-                                result.append(getString(R.string.see_no_result)).append("\n");
-                            } else {
-                                if (objects != null && !objects.isEmpty()) {
-                                    for (String obj : objects) {
-                                        result.append("• ").append(obj).append("\n");
-                                        // Rút gọn nhãn đọc
-                                        String cleanObj = obj.split("\\|")[0].trim();
-                                        if (spokenSummary.length() == 0) {
-                                            spokenSummary.append(cleanObj);
-                                        }
-                                    }
-                                } else if (labels != null) {
-                                    for (String label : labels) {
-                                        result.append("• ").append(label).append("\n");
-                                        String cleanLabel = label.split("-")[0].trim();
-                                        if (spokenSummary.length() == 0) {
-                                            spokenSummary.append(cleanLabel);
-                                        }
-                                    }
-                                }
-                            }
+                            StringBuilder spokenSummary =
+                                    new StringBuilder();
 
-                            // TEXT RECOGNITION (OCR)
+                            // IMAGE LABELING
+                            result.append("XUNG QUANH BẠN\n");
+
+                            appendSection(
+                                    result,
+                                    spokenSummary,
+                                    "Xung quanh bạn",
+                                    labels,
+                                    "Chưa nhận diện được khung cảnh."
+                            );
+
+                            result.append("\n");
+
+                            // OBJECT DETECTION
+                            appendSection(
+                                    result,
+                                    spokenSummary,
+                                    "Vật thể",
+                                    objects,
+                                    "Chưa phát hiện được vật thể."
+                            );
+
                             result.append("\nVĂN BẢN (OCR)\n");
+
+                            // TEXT RECOGNITION
                             if (recognizedText.isEmpty()) {
-                                result.append(getString(R.string.see_no_text)).append("\n");
+
+                                result.append(
+                                        getString(R.string.see_no_text)
+                                ).append("\n");
+
                             } else {
-                                result.append(recognizedText).append("\n");
+
+                                result.append(recognizedText)
+                                        .append("\n");
+
                                 if (spokenSummary.length() > 0) {
-                                    spokenSummary.append(". Có văn bản: ").append(recognizedText);
+                                    spokenSummary.append(
+                                            ". Có văn bản: "
+                                    ).append(recognizedText);
+
                                 } else {
-                                    spokenSummary.append("Văn bản: ").append(recognizedText);
+                                    spokenSummary.append(
+                                            "Văn bản: "
+                                    ).append(recognizedText);
                                 }
                             }
 
-                            tvDetectionResult.setText(result.toString());
+                            // Hiển thị kết quả
+                            tvDetectionResult.setText(
+                                    result.toString()
+                            );
 
-                            // Đọc tự động kết quả mới bằng SpeechService
-                            String toSpeak = spokenSummary.toString().trim();
-                            if (!toSpeak.isEmpty() && !toSpeak.equals(lastSpokenSummary)) {
+                            // Lưu kết quả dùng cho nút Capture
+                            latestResult =
+                                    spokenSummary.toString().trim();
+
+                            // TTS tự đọc kết quả mới,
+                            // tránh đọc lại cùng nội dung
+                            String toSpeak =
+                                    latestResult;
+
+                            if (!toSpeak.isEmpty()
+                                    && !toSpeak.equals(
+                                            lastSpokenSummary
+                                    )) {
+
                                 lastSpokenSummary = toSpeak;
                                 speechService.speak(toSpeak);
                             }
@@ -203,15 +304,104 @@ public class SeeActivity extends AppCompatActivity {
 
                     @Override
                     public void onError(String error) {
-                        runOnUiThread(() -> tvDetectionResult.setText(error));
+                        runOnUiThread(() -> {
+
+                            if (isFinishing() || isDestroyed()) {
+                                return;
+                            }
+
+                            latestResult = "";
+                            recognizedText = "";
+
+                            tvDetectionResult.setText(
+                                    error == null
+                                            ? getString(
+                                                    R.string.see_camera_error
+                                            )
+                                            : error
+                            );
+                        });
                     }
                 }
         );
     }
 
+    // Thêm từng phần kết quả vào giao diện và nội dung đọc
+    private void appendSection(
+            StringBuilder display,
+            StringBuilder reading,
+            String heading,
+            List<String> items,
+            String emptyMessage
+    ) {
+        display.append(heading).append("\n");
+
+        boolean hasItems = false;
+
+        if (items != null) {
+            for (String item : items) {
+
+                if (item != null
+                        && !item.trim().isEmpty()) {
+
+                    display.append("• ")
+                            .append(item)
+                            .append("\n");
+
+                    // Loại bỏ phần confidence nếu có
+                    String cleanItem =
+                            item.split("\\|")[0].trim();
+
+                    if (!hasItems) {
+                        reading.append(heading)
+                                .append(". ");
+                    }
+
+                    reading.append(cleanItem)
+                            .append(". ");
+
+                    hasItems = true;
+                }
+            }
+        }
+
+        if (!hasItems) {
+            display.append(emptyMessage)
+                    .append("\n");
+        }
+    }
+
+    // Đọc nội dung bằng TTS
+    private void readAloud(
+            String text,
+            String emptyMessage
+    ) {
+        if (text == null || text.trim().isEmpty()) {
+
+            showMessage(emptyMessage);
+
+        } else if (!speechService.speak(text)) {
+
+            showMessage(
+                    "Chưa phát được giọng đọc. "
+                            + "Hãy kiểm tra cài đặt giọng nói."
+            );
+        }
+    }
+
+    // Hiển thị thông báo
+    private void showMessage(String message) {
+        Toast.makeText(
+                this,
+                message,
+                Toast.LENGTH_SHORT
+        ).show();
+    }
+
     @Override
     protected void onStop() {
         super.onStop();
+
         if (speechService != null) {
             speechService.stop();
         }
@@ -219,8 +409,6 @@ public class SeeActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
-        super.onDestroy();
-
         if (cameraService != null) {
             cameraService.release();
             cameraService = null;
@@ -230,5 +418,7 @@ public class SeeActivity extends AppCompatActivity {
             speechService.stop();
             speechService = null;
         }
+
+        super.onDestroy();
     }
 }
