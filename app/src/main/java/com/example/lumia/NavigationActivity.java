@@ -1,23 +1,22 @@
+
 package com.example.lumia;
 
 import android.Manifest;
-import android.content.Context;
 import android.content.pm.PackageManager;
 import android.location.Location;
-import android.location.LocationManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
-import android.widget.Button;
+import android.view.KeyEvent;
+import android.view.View;
 import android.widget.EditText;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.content.ContextCompat;
-import androidx.core.location.LocationManagerCompat;
 
 import com.example.lumia.services.LocationService;
 import com.example.lumia.services.NavigationService;
@@ -31,25 +30,31 @@ public class NavigationActivity extends FeatureActivity {
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private EditText destinationInput;
-    private TextView locationStatus, locationDetails, directions;
-    private Button startButton, locationButton;
+    private TextView locationStatus;
+    private TextView locationDetails;
+    private TextView directions;
+
+    private View locationButton;
 
     private SpeechService speech;
     private VoiceCommandService voice;
     private LocationService location;
     private NavigationService navigation;
+
     private Location lastLocation;
 
-    private boolean active;
-    private boolean tracking;
-    private boolean navigating;
-    private boolean loading;
-    private boolean recording;
-    private boolean pendingRoute;
+    private boolean active = false;
+    private boolean tracking = false;
+    private boolean navigating = false;
+    private boolean loading = false;
+    private boolean recording = false;
+    private boolean pendingRoute = false;
 
-    private int requestId;
-    private int offRouteCount;
-    private long lastReroute;
+    private int requestId = 0;
+    private int offRouteCount = 0;
+
+    private long lastReroute = 0;
+
     private String lastInstruction = "";
 
     private final ActivityResultLauncher<String[]> locationPermission =
@@ -62,7 +67,9 @@ public class NavigationActivity extends FeatureActivity {
                             if (pendingRoute
                                     && !hasPermission(
                                     Manifest.permission.ACCESS_FINE_LOCATION)) {
+
                                 pendingRoute = false;
+
                                 showInstruction(
                                         "Hãy cho phép vị trí chính xác để dẫn đường.",
                                         true
@@ -70,6 +77,7 @@ public class NavigationActivity extends FeatureActivity {
                             }
                         } else {
                             pendingRoute = false;
+
                             showInstruction(
                                     getString(R.string.gps_permission_denied),
                                     true
@@ -96,7 +104,9 @@ public class NavigationActivity extends FeatureActivity {
     private final Runnable gpsTimeout = () -> {
         pendingRoute = false;
         stopLocation();
+
         locationStatus.setText("Chưa lấy được vị trí");
+
         showInstruction(
                 "Chưa có tín hiệu GPS mới. Hãy bật định vị và thử ở nơi thoáng.",
                 true
@@ -108,6 +118,7 @@ public class NavigationActivity extends FeatureActivity {
             voice.cancel();
             recording = false;
             updateButtons();
+
             showInstruction(
                     "Mình chưa nghe rõ, bạn bấm micro để thử lại nhé.",
                     true
@@ -116,15 +127,16 @@ public class NavigationActivity extends FeatureActivity {
     };
 
     @Override
-    protected void onCreate(Bundle state) {
-        super.onCreate(state);
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
         showFeature(R.layout.activity_navigation);
 
         destinationInput = findViewById(R.id.destinationInput);
         locationStatus = findViewById(R.id.tvLocationStatus);
         locationDetails = findViewById(R.id.tvLocationDetails);
         directions = findViewById(R.id.tvRouteInstruction);
-        startButton = findViewById(R.id.btnStartNavigation);
+
         locationButton = findViewById(R.id.btnCurrentLocation);
 
         speech = SpeechService.getInstance(this);
@@ -142,41 +154,79 @@ public class NavigationActivity extends FeatureActivity {
             }
         });
 
-        findViewById(R.id.btnDestinationVoice).setOnClickListener(view -> {
-            if (hasPermission(Manifest.permission.RECORD_AUDIO)) {
-                listenDestination();
-            } else {
-                audioPermission.launch(Manifest.permission.RECORD_AUDIO);
-            }
-        });
+        findViewById(R.id.btnDestinationVoice)
+                .setOnClickListener(view -> {
+                    if (hasPermission(Manifest.permission.RECORD_AUDIO)) {
+                        listenDestination();
+                    } else {
+                        audioPermission.launch(
+                                Manifest.permission.RECORD_AUDIO
+                        );
+                    }
+                });
 
-        startButton.setOnClickListener(view -> startRoute());
+        findViewById(R.id.btnRepeatDirections)
+                .setOnClickListener(view -> {
+                    speech.stop();
 
-        findViewById(R.id.btnRepeatDirections).setOnClickListener(view -> {
-            speech.stop();
-            speech.speak(
-                    lastInstruction.isEmpty()
-                            ? "Chưa có chỉ dẫn. Hãy nhập điểm đến rồi bấm Bắt đầu dẫn đường."
-                            : lastInstruction
-            );
-        });
+                    speech.speak(
+                            lastInstruction.isEmpty()
+                                    ? "Chưa có chỉ dẫn. Hãy nhập điểm đến rồi thử tìm đường."
+                                    : lastInstruction
+                    );
+                });
 
-        findViewById(R.id.btnStopNavigation).setOnClickListener(view -> {
-            cancelNavigation();
-            locationStatus.setText("Đã dừng cập nhật vị trí");
-            directions.setText("Đã dừng dẫn đường.");
-            lastInstruction = "";
-        });
+        findViewById(R.id.btnStopNavigation)
+                .setOnClickListener(view -> {
+                    cancelNavigation();
+
+                    locationStatus.setText(
+                            "Đã dừng cập nhật vị trí"
+                    );
+
+                    directions.setText("Đã dừng dẫn đường.");
+                    lastInstruction = "";
+                });
+
+        destinationInput.setOnEditorActionListener(
+                (textView, actionId, event) -> {
+
+                    boolean enterPressed =
+                            event != null
+                                    && event.getKeyCode() == KeyEvent.KEYCODE_ENTER
+                                    && event.getAction() == KeyEvent.ACTION_DOWN;
+
+                    if (enterPressed) {
+                        String destination =
+                                destinationInput.getText()
+                                        .toString()
+                                        .trim();
+
+                        if (!destination.isEmpty()) {
+                            startRoute();
+                        }
+
+                        return true;
+                    }
+
+                    return false;
+                }
+        );
     }
 
     private boolean hasPermission(String permission) {
-        return ContextCompat.checkSelfPermission(this, permission)
-                == PackageManager.PERMISSION_GRANTED;
+        return ContextCompat.checkSelfPermission(
+                this,
+                permission
+        ) == PackageManager.PERMISSION_GRANTED;
     }
 
     private boolean hasLocationPermission() {
-        return hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)
-                || hasPermission(Manifest.permission.ACCESS_COARSE_LOCATION);
+        return hasPermission(
+                Manifest.permission.ACCESS_FINE_LOCATION
+        ) || hasPermission(
+                Manifest.permission.ACCESS_COARSE_LOCATION
+        );
     }
 
     private void requestLocationPermission() {
@@ -187,22 +237,18 @@ public class NavigationActivity extends FeatureActivity {
     }
 
     private void startLocation() {
-        if (!active || tracking) return;
+        if (!active || tracking) {
+            return;
+        }
 
-        LocationManager manager =
-                (LocationManager) getSystemService(Context.LOCATION_SERVICE);
-
-        if (manager == null || !LocationManagerCompat.isLocationEnabled(manager)) {
-            pendingRoute = false;
-            showInstruction(
-                    "Hãy bật Vị trí trên điện thoại rồi thử lại.",
-                    true
-            );
+        if (!hasLocationPermission()) {
+            requestLocationPermission();
             return;
         }
 
         try {
             tracking = true;
+
             locationButton.setEnabled(false);
             locationStatus.setText(R.string.gps_fetching);
 
@@ -210,6 +256,7 @@ public class NavigationActivity extends FeatureActivity {
             handler.postDelayed(gpsTimeout, 20000);
 
             location.start();
+
         } catch (RuntimeException error) {
             pendingRoute = false;
             stopLocation();
@@ -224,26 +271,37 @@ public class NavigationActivity extends FeatureActivity {
     }
 
     private void onLocation(Location value) {
-        if (!active || !tracking || value == null) return;
+        if (!active || !tracking || value == null) {
+            return;
+        }
 
         long ageMs = (
                 SystemClock.elapsedRealtimeNanos()
                         - value.getElapsedRealtimeNanos()
         ) / 1000000;
 
-        if (ageMs > 30000) return;
+        if (ageMs > 30000) {
+            return;
+        }
 
         lastLocation = new Location(value);
+
         handler.removeCallbacks(gpsTimeout);
 
         locationButton.setEnabled(true);
-        locationStatus.setText("Đã nhận vị trí hiện tại");
-        locationDetails.setText(String.format(
-                Locale.getDefault(),
-                "Vĩ độ: %.6f\nKinh độ: %.6f",
-                value.getLatitude(),
-                value.getLongitude()
-        ));
+
+        locationStatus.setText(
+                "Đã nhận vị trí hiện tại"
+        );
+
+        locationDetails.setText(
+                String.format(
+                        Locale.getDefault(),
+                        "Vĩ độ: %.6f\nKinh độ: %.6f",
+                        value.getLatitude(),
+                        value.getLongitude()
+                )
+        );
 
         if (pendingRoute) {
             pendingRoute = false;
@@ -251,15 +309,19 @@ public class NavigationActivity extends FeatureActivity {
             return;
         }
 
-        if (!navigating || loading || recording) return;
+        if (!navigating || loading || recording) {
+            return;
+        }
 
         String instruction = navigation.checkProgress(value);
+
         if (instruction != null) {
             showInstruction(instruction, true);
         }
 
         if (navigation.isFinished()) {
             navigating = false;
+            locationStatus.setText("Bạn đã đến nơi");
             return;
         }
 
@@ -268,11 +330,13 @@ public class NavigationActivity extends FeatureActivity {
 
             if (offRouteCount >= 3
                     && SystemClock.elapsedRealtime() - lastReroute > 15000) {
+
                 offRouteCount = 0;
                 lastReroute = SystemClock.elapsedRealtime();
                 loading = true;
 
                 updateButtons();
+
                 showInstruction(
                         "Bạn đi lệch đường, đang tìm đường mới.",
                         true
@@ -283,67 +347,92 @@ public class NavigationActivity extends FeatureActivity {
                         routeCallback(++requestId, true)
                 );
             }
+
         } else {
             offRouteCount = 0;
         }
     }
 
     private void listenDestination() {
-        if (!active || recording || loading) return;
+        if (!active || recording || loading) {
+            return;
+        }
 
         recording = true;
         updateButtons();
+
         directions.setText("Đang nghe điểm đến…");
 
         handler.postDelayed(voiceTimeout, 15000);
 
-        voice.listenForText(new VoiceCommandService.TextCallback() {
-            @Override
-            public void onText(String text) {
-                handler.removeCallbacks(voiceTimeout);
-                recording = false;
-                updateButtons();
+        voice.listenForText(
+                new VoiceCommandService.TextCallback() {
 
-                if (!active) return;
+                    @Override
+                    public void onText(String text) {
+                        handler.removeCallbacks(voiceTimeout);
 
-                destinationInput.setText(text);
-                startRoute();
-            }
+                        recording = false;
+                        updateButtons();
 
-            @Override
-            public void onFail() {
-                handler.removeCallbacks(voiceTimeout);
-                recording = false;
-                updateButtons();
+                        if (!active) {
+                            return;
+                        }
 
-                if (active) {
-                    showInstruction(
-                            "Mình chưa nghe rõ, bạn bấm micro để thử lại nhé.",
-                            true
-                    );
+                        destinationInput.setText(text);
+                        startRoute();
+                    }
+
+                    @Override
+                    public void onFail() {
+                        handler.removeCallbacks(voiceTimeout);
+
+                        recording = false;
+                        updateButtons();
+
+                        if (active) {
+                            showInstruction(
+                                    "Mình chưa nghe rõ, bạn bấm micro để thử lại nhé.",
+                                    true
+                            );
+                        }
+                    }
                 }
-            }
-        });
+        );
     }
 
     private void startRoute() {
-        if (!active || loading || recording) return;
+        if (!active || loading || recording) {
+            return;
+        }
 
-        String query = destinationInput.getText().toString().trim();
+        String query = destinationInput.getText()
+                .toString()
+                .trim();
 
         if (query.isEmpty()) {
-            destinationInput.setError("Hãy nhập hoặc nói điểm đến.");
+            destinationInput.setError(
+                    "Hãy nhập hoặc nói điểm đến."
+            );
+
             destinationInput.requestFocus();
             return;
         }
 
         if (BuildConfig.ORS_API_KEY.trim().isEmpty()) {
             Log.w("Nav", "Chưa cấu hình ORS_API_KEY");
-            showInstruction("Chưa cấu hình dịch vụ dẫn đường.", true);
+
+            showInstruction(
+                    "Chưa cấu hình dịch vụ dẫn đường.",
+                    true
+            );
+
             return;
         }
 
-        if (!hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)) {
+        if (!hasPermission(
+                Manifest.permission.ACCESS_FINE_LOCATION
+        )) {
             pendingRoute = true;
             requestLocationPermission();
             return;
@@ -352,14 +441,23 @@ public class NavigationActivity extends FeatureActivity {
         if (lastLocation == null
                 || (SystemClock.elapsedRealtimeNanos()
                 - lastLocation.getElapsedRealtimeNanos()) / 1000000 > 30000) {
+
             pendingRoute = true;
-            showInstruction("Đang chờ vị trí GPS để tìm đường…", true);
+
+            showInstruction(
+                    "Đang chờ vị trí GPS để tìm đường…",
+                    true
+            );
+
             startLocation();
             return;
         }
 
         startLocation();
-        if (!tracking) return;
+
+        if (!tracking) {
+            return;
+        }
 
         pendingRoute = false;
         navigating = false;
@@ -367,7 +465,11 @@ public class NavigationActivity extends FeatureActivity {
         offRouteCount = 0;
 
         updateButtons();
-        showInstruction("Đang tìm đường đến " + query + "…", true);
+
+        showInstruction(
+                "Đang tìm đường đến " + query + "…",
+                true
+        );
 
         navigation.startTo(
                 query,
@@ -376,14 +478,21 @@ public class NavigationActivity extends FeatureActivity {
         );
     }
 
-    private NavigationService.Callback routeCallback(int id, boolean reroute) {
+    private NavigationService.Callback routeCallback(
+            int id,
+            boolean reroute
+    ) {
         return new NavigationService.Callback() {
+
             @Override
             public void onRoute(String label, String firstSay) {
-                if (!active || id != requestId) return;
+                if (!active || id != requestId) {
+                    return;
+                }
 
                 loading = false;
                 navigating = true;
+
                 lastReroute = SystemClock.elapsedRealtime();
 
                 updateButtons();
@@ -399,13 +508,19 @@ public class NavigationActivity extends FeatureActivity {
 
             @Override
             public void onError(String message) {
-                if (!active || id != requestId) return;
+                if (!active || id != requestId) {
+                    return;
+                }
 
                 loading = false;
                 navigating = false;
+
                 updateButtons();
 
-                Log.w("Nav", "Không tìm được đường: " + message);
+                Log.w(
+                        "Nav",
+                        "Không tìm được đường: " + message
+                );
 
                 showInstruction(
                         "Không tìm được đường. Hãy kiểm tra mạng và điểm đến rồi thử lại.",
@@ -416,37 +531,67 @@ public class NavigationActivity extends FeatureActivity {
     }
 
     private void showInstruction(String text, boolean read) {
-        directions.setText(text);
+        if (directions != null) {
+            directions.setText(text);
+        }
+
         lastInstruction = text;
 
-        if (read && active) {
+        if (read && active && speech != null) {
             speech.speak(text);
         }
     }
 
     private void updateButtons() {
-        startButton.setEnabled(!loading && !recording);
-        findViewById(R.id.btnDestinationVoice)
-                .setEnabled(!loading && !recording);
+        if (destinationInput != null) {
+            destinationInput.setEnabled(
+                    !loading && !recording
+            );
+        }
+
+        View voiceButton = findViewById(
+                R.id.btnDestinationVoice
+        );
+
+        if (voiceButton != null) {
+            voiceButton.setEnabled(
+                    !loading && !recording
+            );
+        }
     }
 
     private void stopLocation() {
         handler.removeCallbacks(gpsTimeout);
+
         tracking = false;
-        location.stop();
-        locationButton.setEnabled(true);
+
+        if (location != null) {
+            location.stop();
+        }
+
+        if (locationButton != null) {
+            locationButton.setEnabled(true);
+        }
     }
 
     private void cancelNavigation() {
         requestId++;
+
         pendingRoute = false;
         navigating = false;
         loading = false;
         recording = false;
 
         handler.removeCallbacksAndMessages(null);
-        voice.cancel();
-        speech.stop();
+
+        if (voice != null) {
+            voice.cancel();
+        }
+
+        if (speech != null) {
+            speech.stop();
+        }
+
         stopLocation();
         updateButtons();
     }
@@ -454,10 +599,13 @@ public class NavigationActivity extends FeatureActivity {
     @Override
     protected void onStart() {
         super.onStart();
+
         active = true;
 
         if (hasLocationPermission()) {
             startLocation();
+        } else {
+            requestLocationPermission();
         }
     }
 
@@ -467,12 +615,14 @@ public class NavigationActivity extends FeatureActivity {
                 navigating || loading || recording || pendingRoute;
 
         active = false;
+
         cancelNavigation();
 
-        if (wasRunning) {
+        if (wasRunning && directions != null) {
             directions.setText(
-                    "Đã tạm dừng. Bấm Bắt đầu dẫn đường để tiếp tục tìm đường."
+                    "Đã tạm dừng. Bấm lấy vị trí và tìm đường để tiếp tục."
             );
+
             lastInstruction = "";
         }
 
@@ -482,10 +632,23 @@ public class NavigationActivity extends FeatureActivity {
     @Override
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
-        location.stop();
-        navigation.close();
-        voice.destroy();
-        speech.close();
+
+        if (location != null) {
+            location.stop();
+        }
+
+        if (navigation != null) {
+            navigation.close();
+        }
+
+        if (voice != null) {
+            voice.destroy();
+        }
+
+        if (speech != null) {
+            speech.close();
+        }
+
         super.onDestroy();
     }
 }
