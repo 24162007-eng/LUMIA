@@ -2,7 +2,10 @@ package com.example.lumia.services;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Matrix;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.media.Image;
 import android.os.SystemClock;
 import android.util.Log;
@@ -21,6 +24,17 @@ import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.google.common.util.concurrent.ListenableFuture;
 
+// MediaPipe (ALERT)
+import com.google.mediapipe.framework.image.BitmapImageBuilder;
+import com.google.mediapipe.framework.image.MPImage;
+import com.google.mediapipe.tasks.components.containers.Category;
+import com.google.mediapipe.tasks.components.containers.Detection;
+import com.google.mediapipe.tasks.core.BaseOptions;
+import com.google.mediapipe.tasks.vision.core.RunningMode;
+import com.google.mediapipe.tasks.vision.objectdetector.ObjectDetector;
+import com.google.mediapipe.tasks.vision.objectdetector.ObjectDetectorResult;
+
+// ML Kit (SEE)
 import com.google.mlkit.vision.common.InputImage;
 
 // Image Labeling
@@ -29,10 +43,9 @@ import com.google.mlkit.vision.label.ImageLabeling;
 import com.google.mlkit.vision.label.ImageLabeler;
 import com.google.mlkit.vision.label.defaults.ImageLabelerOptions;
 
-// Object Detection
+// Object Detection (ML Kit)
 import com.google.mlkit.vision.objects.DetectedObject;
 import com.google.mlkit.vision.objects.ObjectDetection;
-import com.google.mlkit.vision.objects.ObjectDetector;
 import com.google.mlkit.vision.objects.defaults.ObjectDetectorOptions;
 
 // OCR
@@ -54,16 +67,27 @@ public class CameraService {
 
     private static final String BENCHMARK_TAG = "LUMIA_BENCHMARK";
 
-    // Interval giữa các lần phân tích
+    // Interval giữa các lần phân tích (SEE)
     private static final long DETECTION_INTERVAL = 500;
+
+    // Interval giữa các lần phân tích (ALERT)
+    private static final long ALERT_INTERVAL = 300;
+
+    // Model EfficientDet-Lite0 đặt trong app/src/main/assets/
+    private static final String ALERT_MODEL_ASSET = "efficientdet_lite0.tflite";
+    private static final float ALERT_SCORE_THRESHOLD = 0.4f;
+    private static final int ALERT_MAX_RESULTS = 10;
 
     private final Context context;
     private final ExecutorService cameraExecutor;
 
-    // Các model AI
+    // Các model AI (SEE)
     private final ImageLabeler imageLabeler;
-    private final ObjectDetector objectDetector;
+    private final com.google.mlkit.vision.objects.ObjectDetector objectDetector;
     private final TextRecognizer textRecognizer;
+
+    // Model AI (ALERT) - tạo khi dùng lần đầu, chỉ truy cập trên cameraExecutor
+    private ObjectDetector alertDetector;
 
     // Chống xử lý nhiều frame cùng lúc
     private final AtomicBoolean isProcessing =
@@ -138,7 +162,7 @@ public class CameraService {
                 ImageLabelerOptions.DEFAULT_OPTIONS
         );
 
-        // Object Detection
+        // Object Detection (ML Kit, dùng cho SEE)
         ObjectDetectorOptions options =
                 new ObjectDetectorOptions.Builder()
                         .setDetectorMode(
@@ -309,9 +333,12 @@ public class CameraService {
 
         long currentTime = SystemClock.elapsedRealtime();
 
+        long interval = cameraMode == CameraMode.ALERT
+                ? ALERT_INTERVAL
+                : DETECTION_INTERVAL;
+
         // Giới hạn tần suất xử lý
-        if (currentTime - lastDetectionTime
-                < DETECTION_INTERVAL) {
+        if (currentTime - lastDetectionTime < interval) {
 
             imageProxy.close();
             isProcessing.set(false);
@@ -331,6 +358,21 @@ public class CameraService {
 
         long startTimeMs = SystemClock.elapsedRealtime();
 
+        // =================================
+        // ALERT: MEDIAPIPE EFFICIENTDET
+        // (tự đóng imageProxy và reset isProcessing)
+        // =================================
+
+        if (cameraMode == CameraMode.ALERT) {
+
+            analyzeAlert(
+                    imageProxy,
+                    startTimeMs
+            );
+
+            return;
+        }
+
         try {
 
             InputImage inputImage =
@@ -339,21 +381,6 @@ public class CameraService {
                             imageProxy.getImageInfo()
                                     .getRotationDegrees()
                     );
-
-            // =================================
-            // ALERT: CHỈ OBJECT DETECTION
-            // =================================
-
-            if (cameraMode == CameraMode.ALERT) {
-
-                analyzeAlert(
-                        inputImage,
-                        imageProxy,
-                        startTimeMs
-                );
-
-                return;
-            }
 
             // =================================
             // SEE: 3 MODEL
@@ -383,118 +410,180 @@ public class CameraService {
                     "Không thể phân tích hình ảnh: "
                             + e.getMessage()
             );
+        }
+    }
 
-            notifyAlertError(
-                    "Không thể phân tích hình ảnh: "
-                            + e.getMessage()
-            );
+    // =========================================
+    // ALERT DETECTOR (MEDIAPIPE)
+    // =========================================
+
+    private ObjectDetector getAlertDetector() {
+
+        if (alertDetector == null) {
+
+            BaseOptions baseOptions =
+                    BaseOptions.builder()
+                            .setModelAssetPath(ALERT_MODEL_ASSET)
+                            .build();
+
+            ObjectDetector.ObjectDetectorOptions options =
+                    ObjectDetector.ObjectDetectorOptions.builder()
+                            .setBaseOptions(baseOptions)
+                            .setRunningMode(RunningMode.IMAGE)
+                            .setScoreThreshold(ALERT_SCORE_THRESHOLD)
+                            .setMaxResults(ALERT_MAX_RESULTS)
+                            .build();
+
+            alertDetector =
+                    ObjectDetector.createFromOptions(context, options);
+        }
+
+        return alertDetector;
+    }
+
+    private void closeAlertDetector() {
+
+        if (alertDetector != null) {
+            alertDetector.close();
+            alertDetector = null;
         }
     }
 
     // =========================================
     // ANALYZE ALERT
-    // CHỈ OBJECT DETECTION
+    // Chạy đồng bộ trên cameraExecutor
     // =========================================
 
     private void analyzeAlert(
-            InputImage inputImage,
             ImageProxy imageProxy,
             long startTimeMs
     ) {
 
-        Task<List<DetectedObject>> detectionTask =
-                objectDetector.process(inputImage);
+        Bitmap bitmap = null;
+        MPImage mpImage = null;
 
-        detectionTask.addOnCompleteListener(task -> {
+        try {
+
+            ObjectDetector detector = getAlertDetector();
+
+            // Xoay ảnh thẳng đứng để tọa độ trái/phải khớp với người dùng
+            int rotation = imageProxy.getImageInfo().getRotationDegrees();
+
+            bitmap = imageProxy.toBitmap();
+
+            if (rotation != 0) {
+
+                Matrix matrix = new Matrix();
+                matrix.postRotate(rotation);
+
+                Bitmap rotated = Bitmap.createBitmap(
+                        bitmap,
+                        0,
+                        0,
+                        bitmap.getWidth(),
+                        bitmap.getHeight(),
+                        matrix,
+                        true
+                );
+
+                bitmap.recycle();
+                bitmap = rotated;
+            }
+
+            int frameWidth = bitmap.getWidth();
+            int frameHeight = bitmap.getHeight();
+
+            mpImage = new BitmapImageBuilder(bitmap).build();
+
+            ObjectDetectorResult result = detector.detect(mpImage);
 
             long inferenceTimeMs =
                     SystemClock.elapsedRealtime() - startTimeMs;
 
-            Log.d(
-                    BENCHMARK_TAG,
-                    "ALERT Inference Latency: "
-                            + inferenceTimeMs + " ms"
-            );
+            if (released) {
+                return;
+            }
 
-            try {
+            List<AlertObjectInfo> alertResults = new ArrayList<>();
 
-                if (released) {
-                    return;
+            for (Detection detection : result.detections()) {
+
+                if (detection.categories().isEmpty()) {
+                    continue;
                 }
 
-                if (!task.isSuccessful()) {
+                Category category = detection.categories().get(0);
 
-                    notifyAlertError(
-                            "Object Detection lỗi: "
-                                    + task.getException()
-                    );
+                RectF boxF = detection.boundingBox();
 
-                    return;
-                }
-
-                List<DetectedObject> detectedObjects =
-                        task.getResult();
-
-                List<AlertObjectInfo> alertResults =
-                        new ArrayList<>();
-
-                if (detectedObjects != null) {
-
-                    for (DetectedObject object
-                            : detectedObjects) {
-
-                        Rect box =
-                                object.getBoundingBox();
-
-                        String objectName =
-                                "Chưa phân loại";
-
-                        float confidence = 0f;
-
-                        if (!object.getLabels().isEmpty()) {
-
-                            DetectedObject.Label label =
-                                    object.getLabels().get(0);
-
-                            objectName = label.getText();
-
-                            confidence =
-                                    label.getConfidence();
-                        }
-
-                        alertResults.add(
-                                new AlertObjectInfo(
-                                        box,
-                                        objectName,
-                                        confidence
-                                )
-                        );
-                    }
-                }
-
-                // Callback ALERT
-                if (alertListener != null
-                        && cameraMode == CameraMode.ALERT) {
-
-                    alertListener.onAlertObjectsDetected(
-                            new ArrayList<>(alertResults),
-                            inferenceTimeMs
-                    );
-                }
-
-            } catch (Exception e) {
-
-                notifyAlertError(
-                        "Lỗi xử lý ALERT: "
-                                + e.getMessage()
+                Rect box = new Rect(
+                        Math.round(boxF.left),
+                        Math.round(boxF.top),
+                        Math.round(boxF.right),
+                        Math.round(boxF.bottom)
                 );
 
-            } finally {
+                String label = category.categoryName();
+                float score = category.score();
 
-                imageProxy.close();
-                isProcessing.set(false);
+                Log.d(
+                        "LUMIA_OBJECT_DEBUG",
+                        "box=" + box
+                                + " label=" + label
+                                + " score=" + score
+                );
+
+                alertResults.add(
+                        new AlertObjectInfo(
+                                box,
+                                label,
+                                score,
+                                frameWidth,
+                                frameHeight
+                        )
+                );
             }
-        });
+
+            Log.d(
+                    "LUMIA_OBJECT_DEBUG",
+                    "frame " + frameWidth + "x" + frameHeight
+                            + " rot=" + rotation
+                            + " count=" + alertResults.size()
+                            + " time=" + inferenceTimeMs + "ms"
+            );
+
+            OnAlertDetectionListener currentListener = alertListener;
+
+            if (currentListener != null
+                    && cameraMode == CameraMode.ALERT) {
+
+                currentListener.onAlertObjectsDetected(
+                        alertResults,
+                        inferenceTimeMs
+                );
+            }
+
+        } catch (Exception e) {
+
+            Log.e("LUMIA_OBJECT_DEBUG", "Lỗi ALERT", e);
+
+            notifyAlertError(
+                    "Lỗi ALERT: " + e.getMessage()
+            );
+
+        } finally {
+
+            if (mpImage != null) {
+                mpImage.close();
+            }
+
+            if (bitmap != null && !bitmap.isRecycled()) {
+                bitmap.recycle();
+            }
+
+            imageProxy.close();
+            isProcessing.set(false);
+        }
     }
 
     // =========================================
@@ -747,11 +836,13 @@ public class CameraService {
 
     private void notifyAlertError(String error) {
 
-        if (alertListener != null
+        OnAlertDetectionListener currentListener = alertListener;
+
+        if (currentListener != null
                 && !released
                 && cameraMode == CameraMode.ALERT) {
 
-            alertListener.onError(error);
+            currentListener.onError(error);
         }
     }
 
@@ -802,6 +893,9 @@ public class CameraService {
         objectDetector.close();
         textRecognizer.close();
 
+        // Đóng detector MediaPipe trên đúng luồng đang dùng nó,
+        // sau khi các frame đang xử lý (nếu có) chạy xong
+        cameraExecutor.execute(this::closeAlertDetector);
         cameraExecutor.shutdown();
     }
 }

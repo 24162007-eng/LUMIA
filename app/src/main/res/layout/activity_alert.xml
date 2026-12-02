@@ -1,30 +1,154 @@
-                    <TextView
-                        android:id="@+id/tvAlertBenchmark"
-                        style="@style/Widget.Lumia.FeatureCaption"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:layout_marginBottom="4dp"
-                        android:textColor="#7A8A85"
-                        android:textSize="12sp"
-                        android:importantForAccessibility="no"
-                        android:visibility="gone" />
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/featureRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/lumia_background"
+    tools:context=".AlertActivity">
 
-                    <LinearLayout
-                        android:id="@+id/alertResultCard"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:orientation="vertical"
-                        android:background="@drawable/bg_alert_safe"
-                        android:padding="16dp">
+    <!-- Toolbar -->
+    <LinearLayout
+        android:id="@+id/featureToolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="56dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="16dp">
 
-                        <TextView
-                            android:id="@+id/alertResultText"
-                            style="@style/Widget.Lumia.FeatureText"
-                            android:layout_marginTop="10dp"
-                            android:minHeight="56dp"
-                            android:text="Chưa có kết quả."
-                            android:textSize="17sp" />
+        <ImageButton
+            android:id="@+id/btnFeatureBack"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Quay lại"
+            android:src="@android:drawable/ic_media_previous"
+            android:tint="#123B36" />
 
-                    </LinearLayout>
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="Cảnh báo vật cản"
+            android:textColor="#123B36"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <!-- Camera preview -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_alert_safe"
+                android:padding="8dp">
+
+                <androidx.camera.view.PreviewView
+                    android:id="@+id/alertCameraPreview"
+                    android:layout_width="match_parent"
+                    android:layout_height="260dp"
+                    android:background="#000000" />
+
+                <TextView
+                    android:id="@+id/alert_camera_hint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:padding="10dp"
+                    android:text="Camera chưa khởi động"
+                    android:textColor="#123B36"
+                    android:textSize="14sp" />
+
+            </LinearLayout>
+
+            <!-- Benchmark -->
+            <TextView
+                android:id="@+id/tvAlertBenchmark"
+                style="@style/Widget.Lumia.FeatureCaption"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:layout_marginBottom="4dp"
+                android:textColor="#7A8A85"
+                android:textSize="12sp"
+                android:importantForAccessibility="no"
+                android:visibility="gone" />
+
+            <!-- Alert result -->
+            <LinearLayout
+                android:id="@+id/alertResultCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="vertical"
+                android:background="@drawable/bg_alert_safe"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="KẾT QUẢ CẢNH BÁO"
+                    android:textStyle="bold"
+                    android:textSize="14sp"
+                    android:textColor="#123B36" />
+
+                <TextView
+                    android:id="@+id/alertResultText"
+                    style="@style/Widget.Lumia.FeatureText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:minHeight="56dp"
+                    android:text="Chưa có kết quả."
+                    android:textSize="17sp" />
+
+            </LinearLayout>
+
+            <!-- Start -->
+            <Button
+                android:id="@+id/btnStartAlert"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="Bắt đầu phát hiện"
+                android:textAllCaps="false" />
+
+            <!-- Stop -->
+            <Button
+                android:id="@+id/btnStopAlert"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="Dừng"
+                android:textAllCaps="false" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center"
+                android:text="LUMIA hỗ trợ cảnh báo, không đảm bảo an toàn tuyệt đối."
+                android:textColor="#7A8A85"
+                android:textSize="12sp" />
+
+        </LinearLayout>
+
+    </ScrollView>
+
+</LinearLayout>

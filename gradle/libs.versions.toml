@@ -1,4 +1,3 @@
-
 [versions]
 agp = "9.5.1"
 junit = "4.13.2"
@@ -16,6 +15,9 @@ camerax = "1.6.2"
 mlkitImageLabeling = "17.0.9"
 mlkitObjectDetection = "17.0.2"
 mlkitTextRecognition = "16.0.1"
+
+# MediaPipe (EfficientDet-Lite0 cho ALERT)
+mediapipeTasksVision = "0.10.21"
 
 # Firebase
 firebaseBom = "35.1.0"
@@ -41,8 +43,11 @@ camera-view = { group = "androidx.camera", name = "camera-view", version.ref = "
 # Google ML Kit - Image Labeling
 mlkit-image-labeling = { group = "com.google.mlkit", name = "image-labeling", version.ref = "mlkitImageLabeling" }
 
-# Google ML Kit - Object Detection
+# Google ML Kit - Object Detection (mặc định, dùng cho SEE)
 mlkit-objectDetection = { group = "com.google.mlkit", name = "object-detection", version.ref = "mlkitObjectDetection" }
+
+# MediaPipe Tasks Vision (dùng cho ALERT)
+mediapipe-tasks-vision = { group = "com.google.mediapipe", name = "tasks-vision", version.ref = "mediapipeTasksVision" }
 
 # Firebase
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }

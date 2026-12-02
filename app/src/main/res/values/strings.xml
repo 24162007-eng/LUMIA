@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- APP -->
     <string name="app_name">LUMIA</string>
 
     <!-- HOME -->
@@ -15,6 +16,7 @@
     <string name="home_report">Báo cáo vật cản</string>
     <string name="home_detect_obstacles">Phát hiện vật cản</string>
 
+    <!-- HOME PRO -->
     <!-- SETTINGS -->
     <string name="settings_reading_speed">Tốc độ đọc</string>
     <string name="settings_voice_preview">Thử giọng đọc</string>
@@ -51,6 +53,8 @@
     <string name="see_tts_error">Không thể khởi tạo giọng đọc. Hãy kiểm tra cài đặt TTS.</string>
     <string name="see_camera_permission_required">Cần cấp quyền camera để sử dụng.</string>
     <string name="see_starting">Đang khởi động camera và các mô hình AI...</string>
+
+    <!-- BENCHMARK -->
     <string name="benchmark_fmt">⚡ Độ trễ AI: %1$d ms</string>
 
     <!-- ALERT -->
@@ -62,14 +66,14 @@
     <string name="alert_start">Bắt đầu</string>
     <string name="alert_stop">Dừng</string>
     <string name="alert_note">LUMIA hỗ trợ cảnh báo, không đảm bảo an toàn tuyệt đối</string>
-    <string name="alert_path_clear">Đường đi thông thoáng, an toàn</string>
-    <string name="alert_left_fmt">Chú ý, có %s bên trái</string>
-    <string name="alert_center_fmt">Cẩn thận, có %s phía trước</string>
-    <string name="alert_right_fmt">Chú ý, có %s bên phải</string>
+    <string name="alert_path_clear">Chưa có cảnh báo vật cản.</string>
+    <string name="alert_left_fmt">Chú ý, có %1$s bên trái</string>
+    <string name="alert_center_fmt">Cẩn thận, có %1$s phía trước</string>
+    <string name="alert_right_fmt">Chú ý, có %1$s bên phải</string>
     <string name="alert_camera_stopped">Đã dừng camera cảnh báo</string>
-    <string name="alert_camera_started">Camera đang hoạt động, tìm kiếm vật cản...</string>
+    <string name="alert_camera_started">Camera đang hoạt động, tìm kiếm vật cản…</string>
     <string name="alert_camera_permission_required">Cần quyền camera để sử dụng tính năng Cảnh báo.</string>
-    <string name="benchmark_fmt">⚡ Độ trễ AI: %1$d ms</string>
+    <string name="alert_detected_fmt">Phát hiện: %1$s (%2$s)</string>
 
     <!-- GO / NAVIGATION -->
     <string name="go_destination">Bạn muốn đến đâu?</string>
@@ -82,6 +86,8 @@
     <string name="go_current_location">Dùng vị trí hiện tại</string>
     <string name="go_location_idle">Bấm Vị trí hiện tại để lấy GPS</string>
     <string name="go_location_coordinates_empty">Chưa có tọa độ</string>
+    <string name="go_voice_no_result">Chưa nghe được điểm đến. Hãy thử lại.</string>
+    <string name="go_voice_unavailable">Thiết bị chưa có ứng dụng hỗ trợ nhập giọng nói.</string>
 
     <!-- COMMUNITY - SAMPLE -->
     <string name="community_report_one">Lối đi bị chặn</string>
@@ -98,7 +104,6 @@
     <string name="obstacle_type_construction">Công trình</string>
     <string name="obstacle_type_stairs">Cầu thang</string>
     <string name="obstacle_type_other">Vật cản khác</string>
-
     <string name="description_label">Mô tả vật cản</string>
     <string name="description_hint">Nhập chi tiết về vật cản...</string>
     <string name="coordinates_label">Tọa độ vật cản</string>
@@ -108,13 +113,14 @@
     <string name="timestamp_label">Thời gian tạo: %s</string>
     <string name="btn_submit_report">Gửi báo cáo</string>
 
+    <!-- COMMUNITY - TOAST -->
     <string name="toast_empty_fields">Vui lòng nhập đầy đủ thông tin mô tả và tọa độ!</string>
     <string name="toast_invalid_coordinates">Tọa độ nhập vào không hợp lệ!</string>
     <string name="toast_report_success">Gửi báo cáo vật cản thành công!</string>
     <string name="toast_report_failure">Gửi báo cáo thất bại: %s</string>
     <string name="submitting_report">Đang gửi báo cáo...</string>
 
-    <!-- COMMUNITY - REPORT LIST AND DETAILS -->
+    <!-- COMMUNITY - REPORT LIST -->
     <string name="community_list_title">Danh sách báo cáo cộng đồng</string>
     <string name="report_status_active">Đang cảnh báo</string>
     <string name="report_status_resolved">Đã khắc phục</string>
@@ -161,6 +167,8 @@
     <string name="dialog_select_image_title">Chọn hình ảnh vật cản</string>
     <string name="dialog_select_camera">Chụp ảnh từ Camera</string>
     <string name="dialog_select_gallery">Chọn ảnh từ Thư viện</string>
+
+    <!-- FILTER -->
     <string name="filter_label">Lọc danh sách:</string>
     <string name="filter_all">Tất cả</string>
     <string name="filter_active">Đang cảnh báo</string>
@@ -176,16 +184,7 @@
         <item>@string/filter_nearby</item>
     </string-array>
 
-    <string name="go_voice_no_result">Chưa nghe được điểm đến. Hãy thử lại.</string>
-    <string name="go_voice_unavailable">Thiết bị chưa có ứng dụng hỗ trợ nhập giọng nói.</string>
+    <!-- COMMUNITY AUTH -->
     <string name="community_auth_failed">Chưa xác thực được để truy cập báo cáo. Hãy kiểm tra kết nối mạng rồi thử lại.</string>
-
-    <string name="alert_path_clear">Chưa có cảnh báo vật cản.</string>
-    <string name="alert_left_fmt">Chú ý, có %1$s bên trái</string>
-    <string name="alert_center_fmt">Cẩn thận, có %1$s phía trước</string>
-    <string name="alert_right_fmt">Chú ý, có %1$s bên phải</string>
-    <string name="alert_camera_stopped">Đã dừng camera cảnh báo</string>
-    <string name="alert_camera_started">Camera đang hoạt động, tìm kiếm vật cản…</string>
-    <string name="alert_camera_permission_required">Cần quyền camera để sử dụng tính năng Cảnh báo.</string>
 
 </resources>

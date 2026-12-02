@@ -65,7 +65,7 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
-            android:name=".SeeActivity"
+            android:name=".activities.SeeActivity"
             android:exported="false" />
 
         <activity

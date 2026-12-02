@@ -1,4 +1,3 @@
-
 package com.example.lumia;
 
 import android.Manifest;
@@ -24,7 +23,10 @@ import com.example.lumia.services.AlertObjectInfo;
 import com.example.lumia.services.CameraService;
 import com.example.lumia.services.SpeechService;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 @SuppressLint("UnsafeOptInUsageError")
 public class AlertActivity extends FeatureActivity {
@@ -42,14 +44,23 @@ public class AlertActivity extends FeatureActivity {
 
     private boolean alertRunning = false;
 
-    private String pendingZone = "";
-    private int stableCount = 0;
+    private static final String ZONE_LEFT = "LEFT";
+    private static final String ZONE_CENTER = "CENTER";
+    private static final String ZONE_RIGHT = "RIGHT";
 
+    // Số khung hình liên tiếp cùng một vật + vùng mới được coi là ổn định
     private static final int STABLE_FRAMES = 2;
-    private static final long ALERT_COOLDOWN = 3000;
-    private static final float CONFIDENCE_THRESHOLD = 0.50f;
 
-    private long lastAlertTime = 0;
+    // Mỗi (vật + vùng) chỉ cảnh báo lại sau khoảng thời gian này
+    private static final long ALERT_COOLDOWN_MS = 4000;
+
+    // Bỏ qua vật thể quá nhỏ (dưới 4% diện tích khung hình)
+    private static final float MIN_AREA_RATIO = 0.04f;
+
+    private final Map<String, Long> lastAlertTimeByKey = new HashMap<>();
+
+    private String pendingKey = "";
+    private int stableCount = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -89,7 +100,10 @@ public class AlertActivity extends FeatureActivity {
                 .setOnClickListener(v -> stopAlert());
 
         setSafeState();
-        tvCameraStatus.setText(getString(R.string.alert_camera_stopped));
+
+        tvCameraStatus.setText(
+                getString(R.string.alert_camera_stopped)
+        );
     }
 
     private void checkCameraPermission() {
@@ -97,26 +111,39 @@ public class AlertActivity extends FeatureActivity {
                 this,
                 Manifest.permission.CAMERA
         ) == PackageManager.PERMISSION_GRANTED) {
+
             startAlert();
+
         } else {
-            cameraPermissionLauncher.launch(Manifest.permission.CAMERA);
+            cameraPermissionLauncher.launch(
+                    Manifest.permission.CAMERA
+            );
         }
     }
 
     private void setSafeState() {
         if (alertResultCard != null) {
-            alertResultCard.setBackgroundResource(R.drawable.bg_alert_safe);
+            alertResultCard.setBackgroundResource(
+                    R.drawable.bg_alert_safe
+            );
         }
 
         if (tvAlertResult != null) {
-            tvAlertResult.setTextColor(Color.parseColor("#123B36"));
-            tvAlertResult.setText(getString(R.string.alert_path_clear));
+            tvAlertResult.setTextColor(
+                    Color.parseColor("#123B36")
+            );
+
+            tvAlertResult.setText(
+                    getString(R.string.alert_path_clear)
+            );
         }
     }
 
     private void setDangerState() {
         if (alertResultCard != null) {
-            alertResultCard.setBackgroundResource(R.drawable.bg_alert_danger);
+            alertResultCard.setBackgroundResource(
+                    R.drawable.bg_alert_danger
+            );
         }
 
         if (tvAlertResult != null) {
@@ -125,8 +152,11 @@ public class AlertActivity extends FeatureActivity {
     }
 
     private void triggerVibration() {
-        if (!getSharedPreferences("lumia_settings", MODE_PRIVATE)
-                .getBoolean("vibration", true)) {
+
+        if (!getSharedPreferences(
+                "lumia_settings",
+                MODE_PRIVATE
+        ).getBoolean("vibration", true)) {
             return;
         }
 
@@ -136,32 +166,38 @@ public class AlertActivity extends FeatureActivity {
             );
 
             if (vibrator != null && vibrator.hasVibrator()) {
+
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+
                     vibrator.vibrate(
                             VibrationEffect.createOneShot(
                                     300,
                                     VibrationEffect.DEFAULT_AMPLITUDE
                             )
                     );
+
                 } else {
                     vibrator.vibrate(300);
                 }
             }
+
         } catch (Exception ignored) {
         }
     }
 
     private void startAlert() {
+
         if (alertRunning) {
             return;
         }
 
         alertRunning = true;
-        pendingZone = "";
-        stableCount = 0;
-        lastAlertTime = 0;
+        resetTracking();
 
-        tvCameraStatus.setText(getString(R.string.alert_camera_started));
+        tvCameraStatus.setText(
+                getString(R.string.alert_camera_started)
+        );
+
         setSafeState();
 
         cameraService.startAlertCamera(
@@ -174,19 +210,25 @@ public class AlertActivity extends FeatureActivity {
                             List<AlertObjectInfo> objects,
                             long inferenceTimeMs
                     ) {
+
                         runOnUiThread(() -> {
+
                             if (!alertRunning) {
                                 return;
                             }
 
                             if (tvAlertBenchmark != null) {
+
                                 tvAlertBenchmark.setText(
                                         getString(
                                                 R.string.benchmark_fmt,
                                                 inferenceTimeMs
                                         )
                                 );
-                                tvAlertBenchmark.setVisibility(View.VISIBLE);
+
+                                tvAlertBenchmark.setVisibility(
+                                        View.VISIBLE
+                                );
                             }
 
                             processObjects(objects);
@@ -195,7 +237,9 @@ public class AlertActivity extends FeatureActivity {
 
                     @Override
                     public void onError(String error) {
+
                         runOnUiThread(() -> {
+
                             if (alertRunning) {
                                 tvCameraStatus.setText(error);
                             }
@@ -205,130 +249,257 @@ public class AlertActivity extends FeatureActivity {
         );
     }
 
+    private void resetTracking() {
+        pendingKey = "";
+        stableCount = 0;
+        lastAlertTimeByKey.clear();
+    }
+
     private void processObjects(List<AlertObjectInfo> objects) {
-        if (objects == null || objects.isEmpty()) {
-            pendingZone = "";
+
+        AlertObjectInfo selected = pickMainObject(objects);
+
+        if (selected == null) {
+
+            pendingKey = "";
             stableCount = 0;
-            tvCameraStatus.setText(getString(R.string.alert_camera_started));
+
+            tvCameraStatus.setText(
+                    getString(R.string.alert_camera_started)
+            );
+
             setSafeState();
             return;
         }
 
-        // Chọn object có confidence cao nhất trong các object đủ ngưỡng.
-        AlertObjectInfo selectedObject = null;
+        String zone = getZone(selected);
+        String objectName = toVietnameseName(selected.getLabel());
+        String key = zone + "|" + objectName;
 
-        for (AlertObjectInfo object : objects) {
-            if (object == null) {
-                continue;
-            }
+        tvCameraStatus.setText(
+                getString(
+                        R.string.alert_detected_fmt,
+                        objectName,
+                        getZoneName(zone)
+                )
+        );
 
-            if (object.getConfidence() >= CONFIDENCE_THRESHOLD) {
-                if (selectedObject == null
-                        || object.getConfidence() > selectedObject.getConfidence()) {
-                    selectedObject = object;
-                }
-            }
-        }
-
-        if (selectedObject == null) {
-            pendingZone = "";
-            stableCount = 0;
-            tvCameraStatus.setText(getString(R.string.alert_camera_started));
-            setSafeState();
-            return;
-        }
-
-        Rect box = selectedObject.getBoundingBox();
-
-        if (box == null) {
-            return;
-        }
-
-        int frameWidth = previewView.getWidth();
-
-        if (frameWidth <= 0) {
-            return;
-        }
-
-        float centerX = (box.left + box.right) / 2f;
-        String zone;
-
-        if (centerX < frameWidth / 3f) {
-            zone = "LEFT";
-        } else if (centerX < frameWidth * 2f / 3f) {
-            zone = "CENTER";
-        } else {
-            zone = "RIGHT";
-        }
-
-        if (zone.equals(pendingZone)) {
+        // Phải thấy cùng một vật ở cùng một vùng qua nhiều khung hình liên tiếp
+        if (key.equals(pendingKey)) {
             stableCount++;
         } else {
-            pendingZone = zone;
+            pendingKey = key;
             stableCount = 1;
         }
-
-        String objectName = selectedObject.getLabel();
-
-        if (objectName == null || objectName.trim().isEmpty()) {
-            objectName = "vật cản";
-        }
-
-        tvCameraStatus.setText("Phát hiện: " + objectName);
 
         if (stableCount < STABLE_FRAMES) {
             return;
         }
 
-        long currentTime = System.currentTimeMillis();
+        // Cooldown riêng cho từng (vật + vùng)
+        long now = System.currentTimeMillis();
+        Long last = lastAlertTimeByKey.get(key);
 
-        if (currentTime - lastAlertTime < ALERT_COOLDOWN) {
+        if (last != null && now - last < ALERT_COOLDOWN_MS) {
             return;
         }
 
-        issueAlert(zone, objectName);
-        lastAlertTime = currentTime;
+        if (issueAlert(zone, objectName)) {
+            lastAlertTimeByKey.put(key, now);
+        }
     }
 
-    private void issueAlert(String zone, String objectName) {
-        String message;
-        setDangerState();
+    // Chọn vật thể lớn nhất trong số các vật thể đủ lớn
+    private AlertObjectInfo pickMainObject(List<AlertObjectInfo> objects) {
+
+        if (objects == null) {
+            return null;
+        }
+
+        AlertObjectInfo best = null;
+        long bestArea = 0;
+
+        for (AlertObjectInfo object : objects) {
+
+            if (object == null) {
+                continue;
+            }
+
+            Rect box = object.getBoundingBox();
+
+            int frameW = object.getImageWidth();
+            int frameH = object.getImageHeight();
+
+            if (box.width() <= 0 || box.height() <= 0
+                    || frameW <= 0 || frameH <= 0) {
+                continue;
+            }
+
+            long area = (long) box.width() * box.height();
+            float ratio = (float) area / ((long) frameW * frameH);
+
+            if (ratio < MIN_AREA_RATIO) {
+                continue;
+            }
+
+            if (area > bestArea) {
+                best = object;
+                bestArea = area;
+            }
+        }
+
+        return best;
+    }
+
+    // Chia chiều ngang khung hình làm 3 phần theo tâm của bounding box
+    private String getZone(AlertObjectInfo object) {
+
+        float ratio = (float) object.getBoundingBox().centerX()
+                / object.getImageWidth();
+
+        if (ratio < 1f / 3f) {
+            return ZONE_LEFT;
+        }
+
+        if (ratio > 2f / 3f) {
+            return ZONE_RIGHT;
+        }
+
+        return ZONE_CENTER;
+    }
+
+    private String getZoneName(String zone) {
 
         switch (zone) {
-            case "LEFT":
-                message = getString(R.string.alert_left_fmt, objectName);
-                break;
-
-            case "CENTER":
-                message = getString(R.string.alert_center_fmt, objectName);
-
-                // Ngắt câu đọc cũ nếu vật cản ở phía trước
-                if (speechService != null) {
-                    speechService.stop();
-                }
-
-                triggerVibration();
-                break;
-
-            case "RIGHT":
-                message = getString(R.string.alert_right_fmt, objectName);
-                break;
-
+            case ZONE_LEFT:
+                return getString(R.string.alert_left);
+            case ZONE_RIGHT:
+                return getString(R.string.alert_right);
             default:
-                return;
+                return getString(R.string.alert_center);
+        }
+    }
+
+    // Dịch nhãn COCO (tiếng Anh) sang tiếng Việt
+    private String toVietnameseName(String label) {
+
+        if (label == null) {
+            return "vật cản";
         }
 
-        tvAlertResult.setText(message);
-
-        if (speechService != null) {
-            speechService.speak(message, SpeechService.PRIORITY_ALERT);
+        switch (label.trim().toLowerCase(Locale.ROOT)) {
+            case "person":
+                return "người";
+            case "bicycle":
+                return "xe đạp";
+            case "motorcycle":
+                return "xe máy";
+            case "car":
+                return "ô tô";
+            case "bus":
+                return "xe buýt";
+            case "truck":
+                return "xe tải";
+            case "boat":
+                return "thuyền";
+            case "traffic light":
+                return "đèn giao thông";
+            case "fire hydrant":
+                return "trụ cứu hỏa";
+            case "stop sign":
+                return "biển báo";
+            case "parking meter":
+                return "cột đỗ xe";
+            case "bench":
+                return "ghế dài";
+            case "chair":
+                return "ghế";
+            case "couch":
+                return "ghế sofa";
+            case "bed":
+                return "giường";
+            case "dining table":
+                return "bàn";
+            case "potted plant":
+                return "chậu cây";
+            case "toilet":
+                return "bồn cầu";
+            case "tv":
+                return "tivi";
+            case "laptop":
+                return "máy tính";
+            case "refrigerator":
+                return "tủ lạnh";
+            case "sink":
+                return "bồn rửa";
+            case "suitcase":
+                return "vali";
+            case "backpack":
+                return "ba lô";
+            case "umbrella":
+                return "cái ô";
+            case "bottle":
+                return "chai";
+            case "dog":
+                return "con chó";
+            case "cat":
+                return "con mèo";
+            case "horse":
+                return "con ngựa";
+            case "cow":
+                return "con bò";
+            default:
+                return "vật cản";
         }
+    }
+
+    // Trả về true nếu cảnh báo thực sự được phát
+    private boolean issueAlert(String zone, String objectName) {
+
+        if (speechService == null) {
+            return false;
+        }
+
+        int messageRes;
+
+        switch (zone) {
+            case ZONE_LEFT:
+                messageRes = R.string.alert_left_fmt;
+                break;
+            case ZONE_RIGHT:
+                messageRes = R.string.alert_right_fmt;
+                break;
+            default:
+                messageRes = R.string.alert_center_fmt;
+                break;
+        }
+
+        String message = getString(messageRes, objectName);
+
+        boolean spoken = speechService.speak(
+                message,
+                SpeechService.PRIORITY_ALERT
+        );
+
+        if (!spoken) {
+            return false;
+        }
+
+        setDangerState();
+
+        if (tvAlertResult != null) {
+            tvAlertResult.setText(message);
+        }
+
+        triggerVibration();
+
+        return true;
     }
 
     private void stopAlert() {
+
         alertRunning = false;
-        pendingZone = "";
-        stableCount = 0;
+        resetTracking();
 
         if (cameraService != null) {
             cameraService.stopCamera();
@@ -338,7 +509,10 @@ public class AlertActivity extends FeatureActivity {
             speechService.stop();
         }
 
-        tvCameraStatus.setText(getString(R.string.alert_camera_stopped));
+        tvCameraStatus.setText(
+                getString(R.string.alert_camera_stopped)
+        );
+
         setSafeState();
     }
 
@@ -353,6 +527,7 @@ public class AlertActivity extends FeatureActivity {
 
     @Override
     protected void onDestroy() {
+
         alertRunning = false;
 
         if (cameraService != null) {

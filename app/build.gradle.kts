@@ -44,6 +44,11 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Không nén file model TFLite trong assets
+    androidResources {
+        noCompress += "tflite"
+    }
+
     buildTypes {
         release {
             optimization {
@@ -74,6 +79,7 @@ dependencies {
     implementation(libs.mlkit.image.labeling)
     implementation(libs.mlkit.text.recognition)
     implementation(libs.mlkit.objectDetection)
+    implementation(libs.mediapipe.tasks.vision)
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
