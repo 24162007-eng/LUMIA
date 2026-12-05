@@ -284,6 +284,10 @@ public class NavigationActivity extends FeatureActivity {
             return;
         }
 
+        if (value.hasAccuracy() && value.getAccuracy() > 50f) {
+            return;   // bỏ điểm sai số lớn, tránh đọc hướng sai khi GPS yếu
+        }
+
         lastLocation = new Location(value);
 
         handler.removeCallbacks(gpsTimeout);
