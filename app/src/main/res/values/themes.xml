@@ -4,7 +4,6 @@
     <style name="Base.Theme.LUMIA"
         parent="Theme.Material3.Light.NoActionBar">
 
-        <!-- Màu thương hiệu -->
         <item name="colorPrimary">@color/lumia_primary</item>
         <item name="colorOnPrimary">@color/white</item>
         <item name="colorPrimaryContainer">@color/lumia_primary_soft</item>
@@ -12,29 +11,42 @@
 
         <item name="colorSecondary">@color/lumia_primary</item>
         <item name="colorOnSecondary">@color/white</item>
+        <item name="colorSecondaryContainer">@color/lumia_primary_soft</item>
+        <item name="colorOnSecondaryContainer">@color/lumia_primary_dark</item>
 
-        <!-- Nền và nội dung -->
+        <item name="colorTertiary">@color/lumia_warning</item>
+        <item name="colorTertiaryContainer">@color/lumia_warning_soft</item>
+        <item name="colorOnTertiaryContainer">@color/lumia_primary_dark</item>
+
         <item name="android:colorBackground">@color/lumia_background</item>
         <item name="android:windowBackground">@color/lumia_background</item>
         <item name="colorOnBackground">@color/lumia_text_primary</item>
+
         <item name="colorSurface">@color/lumia_surface</item>
         <item name="colorOnSurface">@color/lumia_text_primary</item>
         <item name="colorOnSurfaceVariant">@color/lumia_text_secondary</item>
         <item name="colorOutline">@color/border_color</item>
 
-        <!-- Trạng thái lỗi -->
         <item name="colorError">@color/lumia_error</item>
         <item name="colorOnError">@color/white</item>
+        <item name="colorErrorContainer">@color/lumia_error_soft</item>
+        <item name="colorOnErrorContainer">@color/lumia_error</item>
 
-        <!-- Chữ và điều khiển -->
         <item name="android:fontFamily">sans</item>
-        <item name="colorControlActivated">@color/lumia_primary</item>
-        <item name="materialButtonStyle">@style/Widget.Lumia.FeatureAction</item>
+        <item name="android:textColorPrimary">@color/lumia_text_primary</item>
+        <item name="android:textColorSecondary">@color/lumia_text_secondary</item>
+        <item name="android:textColorHint">@color/lumia_text_secondary</item>
 
-        <!-- Thanh hệ thống -->
+        <item name="colorControlActivated">@color/lumia_primary</item>
+        <item name="colorControlNormal">@color/lumia_text_secondary</item>
+
+        <item name="materialButtonStyle">@style/Widget.Lumia.FeatureAction</item>
+        <item name="textInputStyle">@style/Widget.Lumia.InputLayout</item>
+
         <item name="android:statusBarColor">@color/lumia_background</item>
         <item name="android:navigationBarColor">@color/lumia_background</item>
         <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
 
     </style>
 

@@ -82,5 +82,15 @@
             android:name=".CommunityActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".HistoryActivity"
+            android:exported="false"
+            android:label="Lịch sử giọng đọc" />
+
+        <activity
+            android:name=".CampusRouteActivity"
+            android:exported="false"
+            android:label="Tuyến tránh cầu thang" />
+
     </application>
 </manifest>

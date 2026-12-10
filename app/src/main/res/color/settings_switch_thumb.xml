@@ -3,8 +3,8 @@
 
     <item
         android:state_enabled="false"
-        android:color="#EDF2EF" />
+        android:color="@color/lumia_surface_secondary" />
 
-    <item android:color="#FFFFFF" />
+    <item android:color="@color/white" />
 
 </selector>

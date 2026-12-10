@@ -3,12 +3,12 @@
 
     <item
         android:state_enabled="false"
-        android:color="#D8E3DD" />
+        android:color="@color/border_color" />
 
     <item
         android:state_checked="true"
-        android:color="#146B58" />
+        android:color="@color/lumia_primary" />
 
-    <item android:color="#788A82" />
+    <item android:color="@color/lumia_text_secondary" />
 
 </selector>
