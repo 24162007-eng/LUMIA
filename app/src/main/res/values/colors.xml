@@ -3,29 +3,27 @@
     <color name="black">#000000</color>
     <color name="white">#FFFFFF</color>
 
-    <!-- Màu thương hiệu -->
-    <color name="lumia_primary">#146B58</color>
-    <color name="lumia_primary_dark">#103E35</color>
-    <color name="lumia_primary_soft">#E5F3ED</color>
+    <color name="lumia_primary">#2456C4</color>
+    <color name="lumia_primary_dark">#122347</color>
+    <color name="lumia_primary_soft">#EAF0FF</color>
 
-    <!-- Nền và thẻ nội dung -->
-    <color name="lumia_background">#F5F7F6</color>
+    <color name="lumia_background">#F4F6FB</color>
     <color name="lumia_surface">#FFFFFF</color>
-    <color name="lumia_surface_secondary">#EDF2EF</color>
+    <color name="lumia_surface_secondary">#EAF0F8</color>
 
-    <!-- Chữ -->
-    <color name="lumia_text_primary">#18382F</color>
-    <color name="lumia_text_secondary">#52665E</color>
+    <color name="lumia_text_primary">#152440</color>
+    <color name="lumia_text_secondary">#4B5D78</color>
 
-    <!-- Trạng thái -->
-    <color name="lumia_error">#B42318</color>
-    <color name="lumia_error_soft">#FEECE9</color>
-    <color name="lumia_warning">#855600</color>
-    <color name="lumia_warning_soft">#FFF3D6</color>
+    <color name="lumia_error">#AC2525</color>
+    <color name="lumia_error_soft">#FFF0F0</color>
 
-    <!-- Giữ tên màu mà các màn hình đang dùng -->
+    <color name="lumia_warning">#744500</color>
+    <color name="lumia_warning_soft">#FFF1D3</color>
+
+    <color name="lumia_accent">#F5B544</color>
+
     <color name="bg_community">@color/lumia_background</color>
     <color name="text_primary">@color/lumia_text_primary</color>
     <color name="btn_action_bg">@color/lumia_primary</color>
-    <color name="border_color">#D8E3DD</color>
+    <color name="border_color">#75849B</color>
 </resources>

@@ -1,134 +1,275 @@
 package com.example.lumia;
 
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.Toast;
 
 import androidx.appcompat.widget.SwitchCompat;
 
+import com.example.lumia.data.LocalStore;
 import com.example.lumia.services.SpeechService;
+import com.google.android.material.button.MaterialButton;
 
 public class SettingsActivity extends FeatureActivity {
 
-    private SpeechService speechService;
+    private SpeechService speech;
+    private LocalStore store;
+    private SeekBar speed;
+
+    private boolean loading = true;
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+
         showFeature(R.layout.activity_settings);
 
-        SharedPreferences preferences = getSharedPreferences(
-                "lumia_settings",
-                MODE_PRIVATE
+        speech = SpeechService.getInstance(this);
+        store = LocalStore.get(this);
+        speed = findViewById(R.id.seekReadingSpeed);
+
+        ScrollView scroll =
+                findViewById(R.id.featureScroll);
+
+        LinearLayout body =
+                (LinearLayout) scroll.getChildAt(0);
+
+        MaterialButton history =
+                new MaterialButton(this);
+
+        history.setText(
+                "Xem lịch sử giọng đọc"
         );
 
-        speechService = SpeechService.getInstance(this);
+        history.setAllCaps(false);
+        history.setMinHeight(dp(56));
 
-        SeekBar readingSpeed = findViewById(
-                R.id.seekReadingSpeed
+        body.addView(
+                history,
+                0,
+                new LinearLayout.LayoutParams(-1, -2)
         );
 
-        readingSpeed.setProgress(
-                preferences.getInt("reading_speed", 50)
+        history.setOnClickListener(view ->
+                startActivity(
+                        new Intent(
+                                this,
+                                HistoryActivity.class
+                        )
+                )
         );
 
-        speechService.setRate(
-                0.5f + readingSpeed.getProgress() / 100f
+        MaterialButton campus =
+                new MaterialButton(this);
+
+        campus.setText(
+                "Tuyến tránh cầu thang"
         );
 
-        readingSpeed.setOnSeekBarChangeListener(
+        campus.setAllCaps(false);
+        campus.setMinHeight(dp(56));
+
+        body.addView(
+                campus,
+                1,
+                new LinearLayout.LayoutParams(-1, -2)
+        );
+
+        campus.setOnClickListener(view ->
+                startActivity(
+                        new Intent(
+                                this,
+                                CampusRouteActivity.class
+                        )
+                )
+        );
+
+        controls(false);
+
+        store.ready((preferences, error) -> {
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
+
+            if (error != null) {
+                Toast.makeText(
+                        this,
+                        "Không mở được thiết lập. Hãy đóng và mở lại ứng dụng.",
+                        Toast.LENGTH_LONG
+                ).show();
+
+                return;
+            }
+
+            speed.setProgress(
+                    preferences.getInt(
+                            "reading_speed",
+                            50
+                    )
+            );
+
+            speech.setRate(
+                    0.5f + speed.getProgress() / 100f
+            );
+
+            bindSwitch(
+                    R.id.switchVibration,
+                    "vibration",
+                    true,
+                    preferences
+            );
+
+            bindSwitch(
+                    R.id.switchSound,
+                    "sound",
+                    true,
+                    preferences
+            );
+
+            bindSwitch(
+                    R.id.switchHighContrast,
+                    "high_contrast",
+                    false,
+                    preferences
+            );
+
+            loading = false;
+            controls(true);
+        });
+
+        speed.setOnSeekBarChangeListener(
                 new SeekBar.OnSeekBarChangeListener() {
                     @Override
                     public void onProgressChanged(
-                            SeekBar seekBar,
+                            SeekBar bar,
                             int progress,
                             boolean fromUser
                     ) {
-                        if (fromUser) {
-                            preferences.edit()
-                                    .putInt("reading_speed", progress)
-                                    .apply();
-
-                            speechService.setRate(
+                        if (!loading && fromUser) {
+                            speech.setRate(
                                     0.5f + progress / 100f
+                            );
+
+                            save(
+                                    "reading_speed",
+                                    String.valueOf(progress)
                             );
                         }
                     }
 
                     @Override
-                    public void onStartTrackingTouch(SeekBar seekBar) {
+                    public void onStartTrackingTouch(
+                            SeekBar bar
+                    ) {
                     }
 
                     @Override
-                    public void onStopTrackingTouch(SeekBar seekBar) {
+                    public void onStopTrackingTouch(
+                            SeekBar bar
+                    ) {
                     }
                 }
         );
 
-        saveSwitch(
-                R.id.switchVibration,
-                preferences,
-                "vibration",
-                true
+        findViewById(R.id.btnVoicePreview)
+                .setOnClickListener(view -> {
+                    speech.stop();
+
+                    speech.setRate(
+                            0.5f + speed.getProgress() / 100f
+                    );
+
+                    if (!speech.speak(
+                            getString(
+                                    R.string.settings_voice_sample
+                            )
+                    )) {
+                        Toast.makeText(
+                                this,
+                                R.string.settings_voice_unavailable,
+                                Toast.LENGTH_LONG
+                        ).show();
+                    }
+                });
+    }
+
+    private int dp(int value) {
+        return Math.round(
+                value * getResources()
+                        .getDisplayMetrics()
+                        .density
+        );
+    }
+
+    private void bindSwitch(
+            int id,
+            String key,
+            boolean fallback,
+            SharedPreferences preferences
+    ) {
+        SwitchCompat toggle =
+                findViewById(id);
+
+        toggle.setChecked(
+                preferences.getBoolean(
+                        key,
+                        fallback
+                )
         );
 
-        saveSwitch(
-                R.id.switchSound,
-                preferences,
-                "sound",
-                true
+        toggle.setOnCheckedChangeListener(
+                (button, checked) -> {
+                    if (!loading) {
+                        save(
+                                key,
+                                String.valueOf(checked)
+                        );
+                    }
+                }
         );
+    }
 
-        saveSwitch(
-                R.id.switchHighContrast,
-                preferences,
-                "high_contrast",
-                false
-        );
+    private void save(
+            String key,
+            String value
+    ) {
+        store.save(key, value, (ok, error) -> {
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
 
-        findViewById(R.id.btnVoicePreview).setOnClickListener(view -> {
-            speechService.setRate(
-                    0.5f + readingSpeed.getProgress() / 100f
-            );
-
-            boolean success = speechService.speak(
-                    getString(R.string.settings_voice_sample)
-            );
-
-            if (!success) {
+            if (error != null) {
                 Toast.makeText(
                         this,
-                        R.string.settings_voice_unavailable,
+                        "Chưa lưu được thiết lập. Hãy thử mở lại Cài đặt.",
                         Toast.LENGTH_LONG
                 ).show();
             }
         });
     }
 
-    private void saveSwitch(
-            int viewId,
-            SharedPreferences preferences,
-            String key,
-            boolean defaultValue
-    ) {
-        SwitchCompat toggle = findViewById(viewId);
+    private void controls(boolean enabled) {
+        int[] ids = {
+                R.id.seekReadingSpeed,
+                R.id.switchVibration,
+                R.id.switchSound,
+                R.id.switchHighContrast,
+                R.id.btnVoicePreview
+        };
 
-        toggle.setChecked(
-                preferences.getBoolean(key, defaultValue)
-        );
-
-        toggle.setOnCheckedChangeListener((button, checked) ->
-                preferences.edit()
-                        .putBoolean(key, checked)
-                        .apply()
-        );
+        for (int id : ids) {
+            findViewById(id).setEnabled(enabled);
+        }
     }
 
     @Override
     protected void onStop() {
-        if (speechService != null) {
-            speechService.stop();
+        if (speech != null) {
+            speech.stop();
         }
 
         super.onStop();
@@ -136,9 +277,8 @@ public class SettingsActivity extends FeatureActivity {
 
     @Override
     protected void onDestroy() {
-        if (speechService != null) {
-            speechService.close();
-            speechService = null;
+        if (speech != null) {
+            speech.close();
         }
 
         super.onDestroy();
